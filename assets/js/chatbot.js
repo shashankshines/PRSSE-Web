@@ -287,7 +287,27 @@
         });
     }
 
-    function addMessage(text, kind, sources) {
+    function getFollowUpQuestions(question) {
+        const normalized = question.toLowerCase();
+        if (/\b(teacher|teachers|educator|educators)\b/.test(normalized)) {
+            return ["What does the teacher programme include?", "How can teachers participate?"];
+        }
+        if (/\b(event|events|workshop|workshops|webinar|webinars|competition)\b/.test(normalized)) {
+            return ["What events are coming up?", "Where can I find registration details?"];
+        }
+        if (/\b(lab|laboratory|experiment|experiments)\b/.test(normalized)) {
+            return ["What do students do in the lab?", "How often are the sessions?"];
+        }
+        if (/\b(contact|phone|call|email|address|location|hours|open)\b/.test(normalized)) {
+            return ["How can I contact PRSSE?", "What are the opening hours?"];
+        }
+        if (/\b(program|programme|course|training|student|students|grade|grades|join|register|registration)\b/.test(normalized)) {
+            return ["Who can join the programmes?", "How do I register?"];
+        }
+        return ["What programmes are available for students?", "How do I contact PRSSE?"];
+    }
+
+    function addMessage(text, kind, sources, followUps, feedbackQuestion) {
         const message = document.createElement("article");
         message.className = "prsse-chat__message prsse-chat__message--" + kind;
         const content = document.createElement(kind === "assistant" ? "div" : "p");
@@ -302,10 +322,14 @@
         if (sources && sources.length) {
             const links = document.createElement("div");
             links.className = "prsse-chat__sources";
+            const linksLabel = document.createElement("span");
+            linksLabel.className = "prsse-chat__sources-label";
+            linksLabel.textContent = "Explore these pages";
+            links.appendChild(linksLabel);
             sources.forEach(function (source) {
                 const link = document.createElement("a");
                 link.href = source.url;
-                link.textContent = source.title;
+                link.textContent = "View " + source.title;
                 if (source.external) {
                     link.target = "_blank";
                     link.rel = "noopener noreferrer";
@@ -313,6 +337,37 @@
                 links.appendChild(link);
             });
             message.appendChild(links);
+        }
+
+        if (followUps && followUps.length) {
+            const followUpList = document.createElement("div");
+            followUpList.className = "prsse-chat__follow-ups";
+            const followUpLabel = document.createElement("span");
+            followUpLabel.className = "prsse-chat__follow-ups-label";
+            followUpLabel.textContent = "You could also ask";
+            followUpList.appendChild(followUpLabel);
+            followUps.forEach(function (question) {
+                const button = document.createElement("button");
+                button.className = "prsse-chat__follow-up";
+                button.type = "button";
+                button.textContent = question;
+                followUpList.appendChild(button);
+            });
+            message.appendChild(followUpList);
+        }
+
+        if (feedbackQuestion) {
+            const feedback = document.createElement("a");
+            feedback.className = "prsse-chat__feedback";
+            feedback.href = "mailto:prsscienceexploratory@gmail.com?subject=" +
+                encodeURIComponent("Feedback on Ask PRSSE answer") +
+                "&body=" + encodeURIComponent(
+                    "I found this Ask PRSSE answer unhelpful.\n\nMy question: " +
+                    feedbackQuestion +
+                    "\n\nWhat could be improved? "
+                );
+            feedback.textContent = "Was this answer unhelpful? Let us know";
+            message.appendChild(feedback);
         }
 
         messages.appendChild(message);
@@ -601,6 +656,15 @@
         });
     });
 
+    messages.addEventListener("click", function (event) {
+        const button = event.target.closest(".prsse-chat__follow-up");
+        if (!button || submitButton.disabled) {
+            return;
+        }
+        input.value = button.textContent;
+        form.requestSubmit();
+    });
+
     form.addEventListener("submit", async function (event) {
         event.preventDefault();
         if (submitButton.disabled) {
@@ -631,7 +695,7 @@
             typingIndicator.remove();
 
             if (answer) {
-                addMessage(answer.text, "assistant", answer.sources);
+                addMessage(answer.text, "assistant", answer.sources, getFollowUpQuestions(question), question);
             } else {
                 addMessage("Hmm, I’m not sure I understood that one. Could you rephrase it or add a little detail? I’d be happy to help with PRSSE’s programmes, workshops, events, science activities, or contact details.", "assistant", [
                     { title: "Explore PRSSE", url: new URL("about.html", siteRoot).href },
