@@ -34,8 +34,13 @@
     justify-content: center;
     position: absolute;
     right: 0;
-    transition: transform 180ms ease, box-shadow 180ms ease;
+    transition: transform 180ms ease, box-shadow 180ms ease, background 220ms ease;
     width: 56px;
+}
+
+.prsse-chat__launcher.is-open {
+    background: linear-gradient(145deg, #315d45, #1d4031);
+    box-shadow: 0 8px 22px rgba(32, 65, 43, 0.26);
 }
 
 .prsse-chat__launcher:hover {
@@ -52,7 +57,15 @@
     stroke-linecap: round;
     stroke-linejoin: round;
     stroke-width: 1.8;
+    transform: rotate(0) scale(1);
+    transition: transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
     width: 29px;
+}
+
+.prsse-chat__launcher.is-open svg {
+    animation: none;
+    color: #fff;
+    transform: rotate(45deg) scale(0.82);
 }
 
 @keyframes prsse-chat-icon-color {
@@ -84,9 +97,10 @@
 }
 
 .prsse-chat__panel {
+    --chat-genie-offset: 50px;
     background: var(--chat-paper);
     border: 1px solid rgba(49, 93, 69, 0.1);
-    border-radius: 20px;
+    border-radius: 8px 8px 28px 8px;
     bottom: 78px;
     box-shadow: 0 22px 65px rgba(33, 45, 35, 0.2);
     display: flex;
@@ -94,9 +108,22 @@
     height: min(610px, calc(100dvh - 128px));
     max-height: 610px;
     overflow: hidden;
+    clip-path: inset(88% 0 0 88% round 50%);
+    opacity: 0;
+    pointer-events: none;
     position: absolute;
     right: 0;
+    transform: translateY(var(--chat-genie-offset)) scale(0.08, 0.06) skewY(4deg);
+    transform-origin: bottom right;
     width: min(390px, calc(100vw - 32px));
+}
+
+.prsse-chat__panel.is-open {
+    clip-path: inset(0 round 20px);
+    border-radius: 20px;
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1) skewY(0);
 }
 
 .prsse-chat__panel[hidden] {
@@ -113,6 +140,40 @@
     justify-content: space-between;
     min-height: 82px;
     padding: 14px 17px;
+}
+
+.prsse-chat__header-actions {
+    align-items: center;
+    display: flex;
+    gap: 7px;
+}
+
+.prsse-chat__clear {
+    align-items: center;
+    background: rgba(255, 255, 255, 0.13);
+    border: 0;
+    border-radius: 50%;
+    color: #fff;
+    cursor: pointer;
+    display: flex;
+    height: 34px;
+    justify-content: center;
+    padding: 0;
+    width: 34px;
+}
+
+.prsse-chat__clear:hover {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+.prsse-chat__clear svg {
+    fill: none;
+    height: 17px;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+    width: 17px;
 }
 
 .prsse-chat__brand {
@@ -506,6 +567,7 @@
     }
 
     .prsse-chat__panel {
+        --chat-genie-offset: 42px;
         bottom: 68px;
         height: min(620px, calc(100dvh - 100px));
         width: min(390px, calc(100vw - 28px));
