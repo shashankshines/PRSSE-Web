@@ -181,7 +181,10 @@
         '<div class="prsse-chat__panel" id="prsse-chat-panel" role="dialog" aria-modal="false" aria-labelledby="prsse-chat-title" aria-busy="false" hidden>',
         '  <header class="prsse-chat__header">',
         '    <div class="prsse-chat__brand"><span class="prsse-chat__avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"></path><path d="M19 3v4m-2-2h4M5 16v5m-2.5-2.5h5"></path></svg></span><div><h2 id="prsse-chat-title">Ask PRSSE</h2><p>Your AI guide to PRSSE</p></div></div>',
-        '    <button class="prsse-chat__close" type="button" aria-label="Close chat">×</button>',
+        '    <div class="prsse-chat__header-actions">',
+        '      <button class="prsse-chat__clear" type="button" aria-label="Clear chat" title="Clear chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"></path></svg></button>',
+        '      <button class="prsse-chat__close" type="button" aria-label="Close chat">×</button>',
+        '    </div>',
         '  </header>',
         '  <div class="prsse-chat__status" aria-live="polite">Getting your guide ready…</div>',
         '  <div class="prsse-chat__messages" role="log" aria-live="polite" aria-relevant="additions"></div>',
@@ -212,23 +215,136 @@
     const launcher = widget.querySelector(".prsse-chat__launcher");
     const panel = widget.querySelector(".prsse-chat__panel");
     const closeButton = widget.querySelector(".prsse-chat__close");
+    const clearButton = widget.querySelector(".prsse-chat__clear");
     const status = widget.querySelector(".prsse-chat__status");
     const messages = widget.querySelector(".prsse-chat__messages");
     const form = widget.querySelector(".prsse-chat__form");
     const input = widget.querySelector("#prsse-chat-input");
     const submitButton = form.querySelector('button[type="submit"]');
+    let panelAnimation;
+    let panelOpenFrame;
+    let conversationVersion = 0;
+    const welcomeMessage = "Hi! I’m Ask PRSSE, your AI guide to the Science Exploratory. Ask me anything about our programmes, learning activities, events, or people in science.";
 
     function scrollMessages() {
         messages.scrollTop = messages.scrollHeight;
     }
 
     function setOpen(open) {
-        panel.hidden = !open;
+        launcher.classList.toggle("is-open", open);
         launcher.setAttribute("aria-expanded", String(open));
         launcher.setAttribute("aria-label", open ? "Close Ask PRSSE" : "Open Ask PRSSE");
+
         if (open) {
+            if (panelAnimation) {
+                panelAnimation.onfinish = null;
+                panelAnimation.cancel();
+                panelAnimation = null;
+            }
+            if (panelOpenFrame) {
+                window.cancelAnimationFrame(panelOpenFrame);
+            }
+            if (!messages.childElementCount) {
+                addMessage(welcomeMessage, "assistant");
+            }
+            panel.hidden = false;
+            panel.inert = false;
+            panel.setAttribute("aria-hidden", "false");
+            panel.classList.add("is-open");
+            panelOpenFrame = window.requestAnimationFrame(function () {
+                panelOpenFrame = null;
+                panelAnimation = animatePanel(true);
+            });
             input.focus();
+            return;
         }
+
+        if (panelOpenFrame) {
+            window.cancelAnimationFrame(panelOpenFrame);
+            panelOpenFrame = null;
+        }
+        conversationVersion += 1;
+        input.value = "";
+        input.disabled = false;
+        submitButton.disabled = false;
+        panel.setAttribute("aria-busy", "false");
+        messages.querySelectorAll(".prsse-chat__typing").forEach(function (indicator) {
+            indicator.remove();
+        });
+        updateStatus();
+        if (panelAnimation) {
+            panelAnimation.onfinish = null;
+            panelAnimation.cancel();
+            panelAnimation = null;
+        }
+        panel.classList.remove("is-open");
+        panel.inert = true;
+        panel.setAttribute("aria-hidden", "true");
+        panelAnimation = animatePanel(false);
+    }
+
+    function animatePanel(open) {
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const animation = panel.animate(
+            open
+                ? [
+                    {
+                        clipPath: "inset(88% 0 0 88% round 50%)",
+                        opacity: 0,
+                        transform: "translateY(var(--chat-genie-offset)) scale(0.08, 0.06) skewY(4deg)",
+                        borderRadius: "8px 8px 28px 8px"
+                    },
+                    {
+                        clipPath: "inset(0 round 20px)",
+                        opacity: 1,
+                        transform: "translateY(0) scale(1) skewY(0)",
+                        borderRadius: "20px"
+                    }
+                ]
+                : [
+                    {
+                        clipPath: "inset(0 round 20px)",
+                        opacity: 1,
+                        transform: "translateY(0) scale(1) skewY(0)",
+                        borderRadius: "20px"
+                    },
+                    {
+                        clipPath: "inset(88% 0 0 88% round 50%)",
+                        opacity: 0,
+                        transform: "translateY(var(--chat-genie-offset)) scale(0.08, 0.06) skewY(4deg)",
+                        borderRadius: "8px 8px 28px 8px"
+                    }
+                ],
+            {
+                duration: reducedMotion ? 0 : 620,
+                easing: "cubic-bezier(0.7, 0, 0.2, 1)",
+                fill: "both"
+            }
+        );
+
+        animation.onfinish = function () {
+            animation.cancel();
+            if (panelAnimation === animation) {
+                panelAnimation = null;
+            }
+            if (!open && panel.getAttribute("aria-hidden") === "true") {
+                panel.hidden = true;
+                messages.replaceChildren();
+            }
+        };
+        return animation;
+    }
+
+    function clearConversation() {
+        conversationVersion += 1;
+        messages.replaceChildren();
+        input.value = "";
+        input.disabled = false;
+        submitButton.disabled = false;
+        panel.setAttribute("aria-busy", "false");
+        updateStatus();
+        addMessage(welcomeMessage, "assistant");
+        input.focus();
     }
 
     function appendAnswerText(content, text) {
@@ -633,15 +749,16 @@
         };
     }
 
-    addMessage("Hi! I’m Ask PRSSE, your AI guide to the Science Exploratory. Ask me anything about our programmes, learning activities, events, or people in science.", "assistant");
+    addMessage(welcomeMessage, "assistant");
 
     launcher.addEventListener("click", function () {
-        setOpen(panel.hidden);
+        setOpen(launcher.getAttribute("aria-expanded") !== "true");
     });
     closeButton.addEventListener("click", function () {
         setOpen(false);
         launcher.focus();
     });
+    clearButton.addEventListener("click", clearConversation);
     document.addEventListener("keydown", function (event) {
         if (event.key === "Escape" && !panel.hidden) {
             setOpen(false);
@@ -683,6 +800,7 @@
         panel.setAttribute("aria-busy", "true");
         status.textContent = "Thinking through your question…";
         const typingIndicator = showTypingIndicator();
+        const requestVersion = conversationVersion;
 
         try {
             const [answer] = await Promise.all([
@@ -691,6 +809,9 @@
                 }),
                 wait(3000)
             ]);
+            if (requestVersion !== conversationVersion) {
+                return;
+            }
             updateStatus();
             typingIndicator.remove();
 
@@ -703,6 +824,9 @@
                 ]);
             }
         } catch (error) {
+            if (requestVersion !== conversationVersion) {
+                return;
+            }
             console.error("Ask PRSSE could not complete the answer.", error);
             typingIndicator.remove();
             status.textContent = "Something interrupted that answer · Please try again";
@@ -710,10 +834,14 @@
                 { title: "Contact PRSSE", url: new URL("contact.html", siteRoot).href }
             ]);
         } finally {
-            input.disabled = false;
-            submitButton.disabled = false;
-            panel.setAttribute("aria-busy", "false");
-            input.focus();
+            if (requestVersion === conversationVersion) {
+                input.disabled = false;
+                submitButton.disabled = false;
+                panel.setAttribute("aria-busy", "false");
+                if (!panel.hidden && panel.getAttribute("aria-hidden") !== "true") {
+                    input.focus();
+                }
+            }
         }
     });
 
