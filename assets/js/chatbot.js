@@ -231,11 +231,72 @@
         }
     }
 
+    function appendAnswerText(content, text) {
+        const parts = text.split(/([.!?])\s+(?=[A-Z0-9])/);
+        const sentences = [];
+        for (let index = 0; index < parts.length; index += 2) {
+            sentences.push(parts[index] + (parts[index + 1] || ""));
+        }
+        const groups = [];
+        let group = "";
+
+        sentences.forEach(function (sentence) {
+            const trimmed = sentence.trim();
+            if (group && group.length + trimmed.length > 230) {
+                groups.push(group);
+                group = "";
+            }
+            group += (group ? " " : "") + trimmed;
+        });
+
+        if (group) {
+            groups.push(group);
+        }
+
+        groups.forEach(function (paragraphText) {
+            const paragraph = document.createElement("p");
+            paragraph.textContent = paragraphText;
+            content.appendChild(paragraph);
+        });
+    }
+
+    function appendFormattedAnswer(content, text) {
+        const blocks = text.trim().split(/\n\s*\n/).filter(Boolean);
+        blocks.forEach(function (block) {
+            const lines = block.split("\n").map(function (line) {
+                return line.trim();
+            }).filter(Boolean);
+            let list = null;
+
+            lines.forEach(function (line) {
+                const itemMatch = line.match(/^(?:[-*•]|\d+[.)])\s+(.+)$/);
+                if (itemMatch) {
+                    if (!list) {
+                        list = document.createElement(/^\d+[.)]/.test(line) ? "ol" : "ul");
+                        content.appendChild(list);
+                    }
+                    const item = document.createElement("li");
+                    item.textContent = itemMatch[1];
+                    list.appendChild(item);
+                    return;
+                }
+
+                list = null;
+                appendAnswerText(content, line);
+            });
+        });
+    }
+
     function addMessage(text, kind, sources) {
         const message = document.createElement("article");
         message.className = "prsse-chat__message prsse-chat__message--" + kind;
-        const content = document.createElement("p");
-        content.textContent = text;
+        const content = document.createElement(kind === "assistant" ? "div" : "p");
+        if (kind === "assistant") {
+            content.className = "prsse-chat__answer";
+            appendFormattedAnswer(content, text);
+        } else {
+            content.textContent = text;
+        }
         message.appendChild(content);
 
         if (sources && sources.length) {

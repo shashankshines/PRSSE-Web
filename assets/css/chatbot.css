@@ -260,11 +260,31 @@
     margin: 0;
 }
 
+.prsse-chat__answer {
+    font-size: 13.5px;
+    line-height: 1.65;
+}
+
+.prsse-chat__answer p + p {
+    margin-top: 0.65em;
+}
+
+.prsse-chat__answer ul,
+.prsse-chat__answer ol {
+    margin: 0.55em 0;
+    padding-left: 1.4em;
+}
+
+.prsse-chat__answer li + li {
+    margin-top: 0.25em;
+}
+
 .prsse-chat__message--assistant {
     align-self: flex-start;
     background: var(--chat-green-light);
     border-bottom-left-radius: 5px;
     color: #263b2d;
+    max-width: 94%;
 }
 
 .prsse-chat__message--user {
