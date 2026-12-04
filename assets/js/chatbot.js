@@ -133,9 +133,79 @@
     }
 
     function termsFor(text) {
-        return Array.from(new Set(tokenize(text).filter(function (word) {
+        const words = tokenize(normalizeQuestion(text)).filter(function (word) {
             return word.length > 1 && !stopWords.has(word);
-        })));
+        });
+        const expanded = [];
+        words.forEach(function (word) {
+            expanded.push(word);
+            (relatedTerms[word] || []).forEach(function (variant) {
+                expanded.push(variant);
+            });
+        });
+        return Array.from(new Set(expanded));
+    }
+
+    function normalizeQuestion(query) {
+        return cleanText(query.toLowerLocale ? query.toLocaleLowerCase() : query.toLowerCase())
+            .normalize("NFKD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/\b(amt|ammount|fee structure|charges?)\b/g, "fee")
+            .replace(/\b(admission|admissions|admission process)\b/g, "register")
+            .replace(/\b(progs?|programmes?|crss?|courses?)\b/g, function (match) {
+                return match === "progs" ? "programs" : match;
+            })
+            .replace(/\b(lab|labs)\b/g, "laboratory")
+            .replace(/\b(pics?|photos?|images?)\b/g, "gallery")
+            .replace(/\b(hrs?|timing)\b/g, "hours")
+            .replace(/\b(sixth|6th)\b/g, "grade 6")
+            .replace(/\b(seventh|7th)\b/g, "grade 7")
+            .replace(/\b(eighth|8th)\b/g, "grade 8")
+            .replace(/\b(ninth|9th)\b/g, "grade 9")
+            .replace(/\b(tenth|10th)\b/g, "grade 10")
+            .replace(/\b(math|maths)\b/g, "mathematics")
+            .replace(/[?!.,;:]+/g, " ")
+            .replace(/\s+/g, " ")
+            .trim();
+    }
+
+    function understandQuestion(query) {
+        const normalized = normalizeQuestion(query);
+        let intent = "general";
+
+        if (/^(hi|hello|hey|namaste|good morning|good afternoon|good evening)\b/.test(normalized)) {
+            intent = "greeting";
+        } else if (/\b(grade|grades|class|classes|std|standard|6th|7th|8th|9th|10th)\b/.test(normalized) ||
+                   /\b(physics|chemistry|biology|mathematics|math|maths|astronomy|electronics|stem|diy)\b/.test(normalized)) {
+            intent = "grade_subject";
+        } else if (/\b(register|registration|join|enroll|admission|apply|entrance|exam)\b/.test(normalized)) {
+            intent = "admission";
+        } else if (/\b(fee|fees|cost|price|charges?|paid|payment)\b/.test(normalized)) {
+            intent = "fee";
+        } else if (/\b(contact|phone|email|address|location|where|reach|call)\b/.test(normalized)) {
+            intent = "contact";
+        } else if (/\b(hours|timings|time|open|opening|schedule|when|date|duration|how often)\b/.test(normalized)) {
+            intent = "schedule";
+        } else if (/\b(teacher|teachers|educator|educators)\b/.test(normalized)) {
+            intent = "teacher";
+        } else if (/\b(citizen|citizens|community|families|parents)\b/.test(normalized)) {
+            intent = "citizen";
+        } else if (/\b(laboratory|lab|experiment|experiments|practical)\b/.test(normalized)) {
+            intent = "laboratory";
+        } else if (/\b(program|programs|course|courses|training|camp|activities|workshop)\b/.test(normalized)) {
+            intent = "program";
+        } else if (/\b(event|events|webinar|competition|announcement|notice)\b/.test(normalized)) {
+            intent = "event";
+        }
+
+        return {
+            intent: intent,
+            askingHow: /\b(how|process|steps|way)\b/.test(normalized),
+            askingWho: /\b(who|which student|which grade|eligible)\b/.test(normalized),
+            askingWhat: /\b(what|which|tell|describe)\b/.test(normalized),
+            askingWhere: /\b(where|location|address|find)\b/.test(normalized),
+            askingWhy: /\b(why|benefit|benefits)\b/.test(normalized)
+        };
     }
 
     function addCurrentPage() {
@@ -254,6 +324,7 @@
             panelOpenFrame = window.requestAnimationFrame(function () {
                 panelOpenFrame = null;
                 panelAnimation = animatePanel(true);
+                scrollMessages();
             });
             input.focus();
             return;
@@ -329,7 +400,8 @@
             }
             if (!open && panel.getAttribute("aria-hidden") === "true") {
                 panel.hidden = true;
-                messages.replaceChildren();
+                // Keep the conversation in memory when the panel is closed.
+                // A full page refresh creates a fresh widget and welcome message.
             }
         };
         return animation;
@@ -518,16 +590,91 @@
         return /^(hi|hello|hey|good morning|good afternoon|good evening|namaste)[!. ]*$/i.test(query.trim());
     }
 
+    function getGradeSubjectAnswer(query) {
+        const normalized = normalizeQuestion(query);
+        if (/\b(register|registration|admission|join|apply|entrance|exam|fee|fees|cost|time|timing|schedule|contact|phone|email|address)\b/.test(normalized)) {
+            return null;
+        }
+        const gradeMatch = normalized.match(/\bgrade\s*([5-9]|10)\b/);
+        const grade = gradeMatch ? gradeMatch[1] : null;
+
+        const subjectNames = [
+            { key: "physics", label: "Physics" },
+            { key: "chemistry", label: "Chemistry" },
+            { key: "biology", label: "Biology" },
+            { key: "mathematics", label: "Mathematics" },
+            { key: "astronomy", label: "Astronomy" },
+            { key: "electronics", label: "Electronics" },
+            { key: "diy", label: "STEM and DIY" }
+        ];
+        const subjects = subjectNames.filter(function (subject) {
+            return new RegExp("\\b" + subject.key + "\\b", "i").test(normalized);
+        }).map(function (subject) {
+            return subject.label;
+        });
+
+        if (!grade && !subjects.length) {
+            return null;
+        }
+
+        let text;
+        if (grade === "6") {
+            text = subjects.length
+                ? "For Grade 6, PRSSE’s Homi Bhabha Explorer track includes " + subjects.join(" and ") + " through theory, practical experiments, guided research, and scientific questioning. The subject focus is adapted to this age group and also connects with the Homi Bhabha competition pathway."
+                : "A Grade 6 learner is most likely to fit the Homi Bhabha Explorer Programme, with hands-on learning in science concepts, experiments, scientific reasoning, and competition preparation.";
+        } else if (grade === "7") {
+            text = subjects.length
+                ? "In Grade 7, the Ramanujan Explorer Programme combines " + subjects.join(" and ") + " with problem-solving and laboratory experience. Mathematics is a central weekly focus, while science activities show how concepts work in measurements and real experiments."
+                : "For Grade 7, the Ramanujan Explorer Programme is a strong fit. It gives mathematically curious students challenging problems together with weekly integrated laboratory work.";
+        } else if (grade === "8") {
+            text = subjects.length
+                ? "Grade 8 students can explore " + subjects.join(" and ") + " in the Bose Explorer Programme, with Physics, Chemistry, Biology, practical work, mini research, and reasoning beyond the textbook."
+                : "The Bose Explorer Programme is designed for Grade 8 students. It builds Physics, Chemistry, and Biology understanding through experiments, multi-step reasoning, and preparation for Junior Science Olympiad pathways.";
+        } else if (grade === "9") {
+            text = subjects.length
+                ? "The Raman Explorer Programme for Grade 9 includes advanced " + subjects.join(" and ") + " learning through practical work and guided mini-research. Students plan investigations, collect evidence, and present findings."
+                : "Grade 9 students can join the Raman Explorer Programme. It offers advanced Physics, Chemistry, Biology, Electronics, and Mathematics, along with mini-research projects and Olympiad-oriented preparation.";
+        } else if (grade === "10") {
+            text = subjects.length
+                ? "For Grade 10, PRSSE’s summer crash course can support revision and preparation in " + subjects.join(" and ") + ". It is best to contact the team for the exact batch and current subject schedule."
+                : "For Grade 10, PRSSE offers a Summer Crash Course focused on important concepts and exam preparation. Please contact PRSSE for the current batch dates and subject coverage.";
+        } else if (subjects.length) {
+            text = "PRSSE connects " + subjects.join(", ") + " with hands-on learning. Core laboratory activities generally include Physics, Chemistry, and Biology, while Mathematics, Electronics, Astronomy, STEM, and DIY appear across specific programmes and grade levels.";
+        } else {
+            text = "PRSSE activities for Grades 5–10 include hands-on Physics, Chemistry, Biology, and STEM/DIY stations mapped to school concepts. Younger school visits are different from the year-long or Explorer programmes, so telling me your child’s grade will help me suggest the closest fit.";
+        }
+
+        return {
+            text: text,
+            sources: [{ title: "Student and Grade programmes", url: new URL("programs.html", siteRoot).href }]
+        };
+    }
+
     function getDirectAnswer(query) {
-        const normalized = query.toLowerCase();
+        const normalized = normalizeQuestion(query);
         const asksPrograms = /\bprogram(?:me)?s?\b|\bcourse\b|\btraining\b|\bcamp\b|\bopportunit(?:y|ies)\b|\bofferings?\b|\boptions?\b|\bactivities\b|\bjoin\b/.test(normalized);
         const asksAboutStudents = /\b(student|students|child|children|kid|kids|grade|grades|class|classes|school|teen|teens|middle school)\b/.test(normalized);
 
         if (isGreeting(query)) {
             return {
-                text: "Hello! I can help you explore PRSSE programmes, workshops, events, notices, and contact details. What would you like to know?",
+                text: "Hello and welcome! I’d be happy to help you explore PRSSE. Would you like to know about our programmes, a laboratory session, upcoming events, or how to get in touch?",
                 sources: []
             };
+        }
+
+        if (/\b(fee|fees|cost|price|charges?|paid|payment|amount|rupees|rs)\b/.test(normalized)) {
+            return {
+                text: "Fee details vary by programme, batch, and the current admission cycle, so I cannot confidently name an amount from the website. The quickest way to get an accurate figure is to call or email the PRSSE team and mention the programme you are interested in.",
+                sources: [
+                    { title: "Announcements", url: new URL("announcements.html", siteRoot).href },
+                    { title: "Contact PRSSE", url: new URL("contact.html", siteRoot).href }
+                ]
+            };
+        }
+
+        const gradeSubjectAnswer = getGradeSubjectAnswer(query);
+        if (gradeSubjectAnswer) {
+            return gradeSubjectAnswer;
         }
 
         if (/\b(timing|timings|time|hours|open|opening)\b/.test(normalized) && !/\b(lab|laboratory|session|sessions|programme|program)\b/.test(normalized)) {
@@ -696,6 +843,59 @@
         return text.slice(0, boundary > 250 ? boundary : 417) + "…";
     }
 
+    function composePageAnswer(query, entries) {
+        const understanding = understandQuestion(query);
+        let opener;
+        switch (understanding.intent) {
+            case "schedule":
+                opener = "Here’s what is available on timing:";
+                break;
+            case "admission":
+                opener = "Here’s the useful joining information:";
+                break;
+            case "fee":
+                opener = "Regarding fees and costs:";
+                break;
+            case "contact":
+                opener = "I’d be happy to help you reach PRSSE:";
+                break;
+            case "laboratory":
+                opener = "At PRSSE, the hands-on learning experience is:";
+                break;
+            case "teacher":
+                opener = "For teachers, PRSSE offers:";
+                break;
+            case "citizen":
+                opener = "For families and citizens:";
+                break;
+            case "event":
+                opener = "From the latest programme information:";
+                break;
+            case "grade_subject":
+                opener = "Thinking of the student’s grade and subject, here’s the best way to look at it:";
+                break;
+            default:
+                opener = understanding.askingWho
+                    ? "The relevant information is:"
+                    : "Based on the PRSSE information:";
+        }
+
+        const sections = entries.map(function (entry) {
+            const heading = entry.heading && entry.heading !== entry.title
+                ? entry.heading
+                : entry.title;
+            return heading;
+        }).filter(function (heading, index, all) {
+            return all.indexOf(heading) === index;
+        });
+
+        const summary = sections.length
+            ? "This appears to relate to " + sections.join(" and ") + ". The linked page gives the current details, and the team can confirm dates or availability."
+            : "You can find the details on the linked PRSSE page.";
+
+        return opener + "\n\n" + summary;
+    }
+
     function findAnswer(query) {
         const directAnswer = getDirectAnswer(query);
         if (directAnswer) {
@@ -707,7 +907,7 @@
             return null;
         }
 
-        const normalizedQuery = cleanText(query.toLowerCase());
+        const normalizedQuery = cleanText(normalizeQuestion(query));
         const ranked = knowledge.map(function (entry) {
             return scoreEntry(entry, queryTerms, normalizedQuery);
         }).filter(function (result) {
@@ -738,11 +938,9 @@
             }
         }
 
+        const composed = composePageAnswer(query, selected);
         return {
-            text: selected.map(function (entry) {
-                const subject = entry.heading && entry.heading !== entry.title ? entry.heading + ": " : "";
-                return subject + truncateExcerpt(entry.text);
-            }).join("\n\n"),
+            text: composed || "I found information that may help, and it is available in the linked page so you can read the details in context.",
             sources: selected.map(function (entry) {
                 return { title: entry.title, url: entry.url };
             })
@@ -818,7 +1016,7 @@
             if (answer) {
                 addMessage(answer.text, "assistant", answer.sources, getFollowUpQuestions(question), question);
             } else {
-                addMessage("Hmm, I’m not sure I understood that one. Could you rephrase it or add a little detail? I’d be happy to help with PRSSE’s programmes, workshops, events, science activities, or contact details.", "assistant", [
+                addMessage("I’m not quite certain I understood that, but I’d really like to help. Could you rephrase it or add a little detail—perhaps the programme name, grade, or topic you have in mind?", "assistant", [
                     { title: "Explore PRSSE", url: new URL("about.html", siteRoot).href },
                     { title: "Contact PRSSE", url: new URL("contact.html", siteRoot).href }
                 ]);
