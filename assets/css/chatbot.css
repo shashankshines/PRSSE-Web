@@ -445,6 +445,7 @@
     overscroll-behavior-y: contain;
     padding: 2px 3px 4px 1px;
     scrollbar-gutter: stable;
+    touch-action: pan-y;
 }
 
 .prsse-chat__suggestions button {
@@ -458,6 +459,7 @@
     line-height: 1.4;
     min-height: 34px;
     padding: 6px 9px;
+    text-align: left;
     transition: background-color 150ms ease, border-color 150ms ease;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -571,6 +573,12 @@
         bottom: 68px;
         height: min(620px, calc(100dvh - 100px));
         width: min(390px, calc(100vw - 28px));
+    }
+}
+
+@media (pointer: coarse) {
+    .prsse-chat__suggestions button {
+        min-height: 38px;
     }
 }
 
