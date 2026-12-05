@@ -3526,7 +3526,7 @@
         '      <button class="prsse-chat__close" type="button" aria-label="Close chat">×</button>',
         '    </div>',
         '  </header>',
-        '  <div class="prsse-chat__status" aria-live="polite">Getting your guide ready…</div>',
+        '  <div class="prsse-chat__status" data-online="busy" aria-live="polite">Getting your guide ready…</div>',
         '  <div class="prsse-chat__messages" role="log" aria-live="polite" aria-relevant="additions"></div>',
         '  <div class="prsse-chat__suggestions" aria-label="Suggested questions">',
         '    <p>Try asking</p>',
@@ -3555,7 +3555,7 @@
     let panelAnimation;
     let panelOpenFrame;
     let conversationVersion = 0;
-    const welcomeMessage = "Hey there! 👋 Welcome to Ask PRSSE. Curious about our programmes, admissions, fees, timings or events? Just ask me anything — even a quick keyword works. I'm happy to help!\n\n**Not sure where to begin? Try one of the suggested questions below.**";
+    const welcomeMessage = "Hey there! 👋 Welcome to Ask PRSSE.\nCurious about our programmes, admissions, fees, timings or events? Just ask me anything — even a quick keyword works.\nI'm happy to help!\n\n**Not sure where to begin? Try one of the suggested questions below.**";
     const conversationContext = {
         programme: null,
         grade: null,
@@ -3715,6 +3715,67 @@
         input.focus();
     }
 
+    function isExternalUrl(rawUrl) {
+        if (!/^https?:\/\//i.test(rawUrl)) return false;
+        try {
+            const parsed = new URL(rawUrl, window.location.href);
+            if (window.location.protocol === "file:") return true;
+            return parsed.origin !== window.location.origin;
+        } catch (err) {
+            return true;
+        }
+    }
+
+    function appendInlineNodes(container, paragraphText) {
+        const inlinePattern = /(\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^)\s]+)\)|\*\*([^*\n]+)\*\*|((?:https?:\/\/|www\.)[^\s<>"{}|\\^`[\]]+))/gi;
+        let lastIndex = 0;
+        let match = inlinePattern.exec(paragraphText);
+        if (!match) {
+            container.textContent = paragraphText;
+            return;
+        }
+        while (match) {
+            if (match.index > lastIndex) {
+                container.appendChild(document.createTextNode(paragraphText.slice(lastIndex, match.index)));
+            }
+            if (match[2] && match[3]) {
+                const link = document.createElement("a");
+                link.href = match[3];
+                link.textContent = match[2];
+                if (isExternalUrl(match[3])) {
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                }
+                container.appendChild(link);
+            } else if (match[4]) {
+                const strong = document.createElement("strong");
+                strong.textContent = match[4];
+                container.appendChild(strong);
+            } else if (match[5]) {
+                const rawToken = match[5];
+                const cleanUrl = rawToken.replace(/[.,;:!?)]+$/, "");
+                const trailing = rawToken.slice(cleanUrl.length);
+                const href = /^https?:\/\//i.test(cleanUrl) ? cleanUrl : "https://" + cleanUrl;
+                const link = document.createElement("a");
+                link.href = href;
+                link.textContent = cleanUrl;
+                if (isExternalUrl(href)) {
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                }
+                container.appendChild(link);
+                if (trailing) {
+                    container.appendChild(document.createTextNode(trailing));
+                }
+            }
+            lastIndex = match.index + match[0].length;
+            match = inlinePattern.exec(paragraphText);
+        }
+        if (lastIndex < paragraphText.length) {
+            container.appendChild(document.createTextNode(paragraphText.slice(lastIndex)));
+        }
+    }
+
     function appendAnswerText(content, text) {
         const parts = text.split(/([.!?])\s+(?=[A-Z0-9])/);
         const sentences = [];
@@ -3739,37 +3800,7 @@
 
         groups.forEach(function (paragraphText) {
             const paragraph = document.createElement("p");
-            const inlinePattern = /(\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^)\s]+)\)|\*\*([^*\n]+)\*\*)/g;
-            let lastIndex = 0;
-            let match = inlinePattern.exec(paragraphText);
-            if (!match) {
-                paragraph.textContent = paragraphText;
-            } else {
-                while (match) {
-                    if (match.index > lastIndex) {
-                        paragraph.appendChild(document.createTextNode(paragraphText.slice(lastIndex, match.index)));
-                    }
-                    if (match[2] && match[3]) {
-                        const link = document.createElement("a");
-                        link.href = match[3];
-                        link.textContent = match[2];
-                        if (/^https?:\/\//i.test(match[3])) {
-                            link.target = "_blank";
-                            link.rel = "noopener noreferrer";
-                        }
-                        paragraph.appendChild(link);
-                    } else if (match[4]) {
-                        const strong = document.createElement("strong");
-                        strong.textContent = match[4];
-                        paragraph.appendChild(strong);
-                    }
-                    lastIndex = match.index + match[0].length;
-                    match = inlinePattern.exec(paragraphText);
-                }
-                if (lastIndex < paragraphText.length) {
-                    paragraph.appendChild(document.createTextNode(paragraphText.slice(lastIndex)));
-                }
-            }
+            appendInlineNodes(paragraph, paragraphText);
             content.appendChild(paragraph);
         });
     }
@@ -3790,7 +3821,7 @@
                         content.appendChild(list);
                     }
                     const item = document.createElement("li");
-                    item.textContent = itemMatch[1];
+                    appendInlineNodes(item, itemMatch[1]);
                     list.appendChild(item);
                     return;
                 }
@@ -3844,7 +3875,7 @@
                 const link = document.createElement("a");
                 link.href = source.url;
                 link.textContent = "View " + source.title;
-                if (source.external) {
+                if (source.external || isExternalUrl(source.url)) {
                     link.target = "_blank";
                     link.rel = "noopener noreferrer";
                 }
@@ -3889,6 +3920,7 @@
     }
 
     function updateStatus() {
+        status.setAttribute("data-online", "true");
         const allRemoteFailed = !isFileProtocol && failedPages > 0 && failedPages >= pages.length - 1;
         if (allRemoteFailed) {
             status.textContent = "Online · Using current page & curated Q&A";
@@ -5329,6 +5361,7 @@
         input.disabled = true;
         submitButton.disabled = true;
         panel.setAttribute("aria-busy", "true");
+        status.setAttribute("data-online", "busy");
         status.textContent = "Thinking through your question…";
         const typingIndicator = showTypingIndicator();
         const requestVersion = conversationVersion;
@@ -5360,6 +5393,7 @@
             }
             console.error("Ask PRSSE could not complete the answer.", error);
             typingIndicator.remove();
+            status.setAttribute("data-online", "error");
             status.textContent = "Something interrupted that answer · Please try again";
             addMessage("Sorry, I couldn’t complete that answer. Please try asking again, or contact the PRSSE team directly.", "assistant", [
                 { title: "Contact PRSSE", url: new URL("contact.html", siteRoot).href }

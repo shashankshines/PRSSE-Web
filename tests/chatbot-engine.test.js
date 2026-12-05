@@ -2000,6 +2000,8 @@ test("real 16-HTML-page browser E2E suite verifies custom keywords, contextual T
     assert.match(sectionWidgetEl._innerHTML, /Your PRSSE intelligence guide/);
     const welcomeBubble = messagesEl.children[0].children[0];
     assert.match(welcomeBubble.textContent, /Hey there! 👋 Welcome to Ask PRSSE\./);
+    assert.ok(welcomeBubble.children.some((p) => /^Curious about our programmes/.test(p.textContent)), "Second sentence should start on a new line/paragraph");
+    assert.ok(welcomeBubble.children.some((p) => /^I'm happy to help!$/.test(p.textContent)), "Closing line should start on a new line/paragraph");
     assert.match(welcomeBubble.textContent, /Not sure where to begin\? Try one of the suggested questions below\./);
     assert.ok(!welcomeBubble.textContent.includes("**"), "Bold markdown asterisks should render as <strong>, not literal **");
     assert.ok(welcomeBubble.children.some((p) => (p.children || []).some((c) => c.tagName === "STRONG")));
@@ -2178,6 +2180,17 @@ test("real 16-HTML-page browser E2E suite verifies custom keywords, contextual T
     }
 
     assert.equal(statusEl.textContent, "Online · Ready to help");
+    assert.equal(statusEl.attributes["data-online"], "true");
+
+    // Verify bare outside URLs (e.g., Instagram handle in Q38) render as clickable links opening in a new tab
+    resetChat();
+    const instagramBubble = await ask("How can I stay updated on Instagram?");
+    const instagramLinks = collectLinks(instagramBubble);
+    const instaLink = instagramLinks.find((a) => a.href === "https://www.instagram.com/prs_science_exploratory/?hl=en");
+    assert.ok(instaLink, "Bare Instagram URL in Q38 should render as clickable <a> link");
+    assert.equal(instaLink.textContent, "https://www.instagram.com/prs_science_exploratory/?hl=en");
+    assert.equal(instaLink.target, "_blank");
+    assert.equal(instaLink.rel, "noopener noreferrer");
 });
 
 test("status indicator stays healthy across clean URLs, file:// local preview, and offline HTTP errors", async () => {
