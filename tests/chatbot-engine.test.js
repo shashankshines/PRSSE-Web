@@ -1037,3 +1037,1143 @@ test("retrieval relevance cannot substitute for clear intent or verified topic e
     );
     assert.ok(empty.rejectionReasons.includes("no-ranked-candidates"));
 });
+
+test("curated Q&A dataset contains all 55 exact entries with byte-for-byte fidelity", () => {
+    const expectedEntries = [
+        ["Q1", "What is PRSSE?", "Prof. Rajendra Singh Science Exploratory (PRSSE) is a science learning centre in Nagpur that encourages students to explore science through experiments, observation, investigation and hands-on activities."],
+        ["Q2", "How is PRSSE different from my school?", "School introduces you to scientific concepts. At PRSSE, you get opportunities to explore those concepts through practical experiments, laboratory activities, projects and discussions. The programmes complement school education rather than replace it."],
+        ["Q3", "Which subjects can I learn at PRSSE?", "Students can explore Physics, Chemistry, Biology, Astronomy, Mathematics, Electronics, Technology and Design Thinking through various programmes and activities."],
+        ["Q4", "Do I need to be a topper or a very good science student to join?", "Not necessarily. PRSSE welcomes students who are curious and interested in exploring science. Some specialised programmes have entrance examinations or specific selection criteria."],
+        ["Q5", "Will I actually perform experiments, or will I only watch demonstrations?", "Students get opportunities to perform experiments themselves, observe results, record data, discuss their findings and connect their observations with scientific concepts."],
+        ["Q6", "Can I join PRSSE if I am not sure whether I want to become a scientist?", "Yes. You can explore science, develop problem-solving skills and discover your interests. You do not need to have decided on a future career in science."],
+        ["Q7", "Which classes can join PRSSE programmes?", "PRSSE offers programmes for students from middle school to high school. The year-long Laboratory Training Programme is designed for Grades 6–9, while other programmes and camps cater to different grades. Eligibility depends on the programme. Please confirm current eligibility before publishing."],
+        ["Q8", "How can I get admission to the Laboratory Training Programme?", "Admission is through a merit-based entrance examination. Students should check the current admission notification for eligible grades, examination date, syllabus and registration procedure."],
+        ["Q9", "Can I join PRSSE in the middle of the academic year?", "Admission schedules vary by programme. Some programmes have a fixed entrance examination, while others may have different registration arrangements. Contact PRSSE to check whether seats are available."],
+        ["Q10", "How much time will I need to spend at PRSSE?", "The year-long Laboratory Training Programme generally involves a two-hour session every week. Other programmes may have different schedules, including monthly laboratory sessions or more intensive weekly sessions."],
+        ["Q11", "Will PRSSE help me prepare for science competitions?", "Yes. Selected programmes provide conceptual enrichment, practical training and mentoring for competitions such as the Dr. Homi Bhabha Balvaidnyanik Spardha, Science Olympiads and other science and mathematics competitions."],
+        ["Q12", "Will I receive a certificate after completing a programme?", "Certificate arrangements may differ between programmes. Please check the details of the specific programme before registering."],
+        ["Q13", "Can I visit PRSSE before taking admission?", "Interested students and parents can contact PRSSE to enquire about a visit to the centre and its laboratory facilities. Please confirm the available visiting hours before coming."],
+        ["Q14", "How will PRSSE benefit my child?", "PRSSE helps students develop scientific curiosity, conceptual understanding, critical thinking, observation skills, creativity and confidence through practical learning experiences."],
+        ["Q15", "Will PRSSE interfere with my child's regular school studies?", "PRSSE programmes are designed to complement school education. The weekly Laboratory Training Programme has a defined schedule, allowing students to plan their schoolwork alongside their laboratory sessions."],
+        ["Q16", "Is PRSSE only for students who want to pursue science in the future?", "No. Scientific thinking, problem-solving, observation and analytical skills are useful across many fields. Students from different academic interests can benefit from experiential learning."],
+        ["Q17", "What is the difference between the Laboratory Training Programme and the Laboratory Exposure Programme?", "The Laboratory Training Programme offers regular weekly laboratory sessions throughout the academic year. The Laboratory Exposure Programme provides extended laboratory experiences once a month and is suitable for students who cannot attend weekly sessions."],
+        ["Q18", "Are students guided during laboratory activities?", "Yes. Students work under the guidance of experienced educators and trainers who help them understand the experiments, follow appropriate procedures, observe results and discuss their learning."],
+        ["Q19", "Does PRSSE provide individual attention to students?", "PRSSE programmes include guided activities and mentoring. The level of individual attention depends on the programme and batch size. Parents can enquire about these details before admission."],
+        ["Q20", "How can I know whether my child is ready for a particular programme?", "You can review the programme's grade eligibility and admission criteria or contact the PRSSE team for guidance. The team can help you understand which programme is appropriate for your child's current grade and interests."],
+        ["Q21", "What are the programme fees?", "Fees vary as per the program, kindly check details of each program."],
+        ["Q22", "Are there any additional costs apart from the programme fee?", "No"],
+        ["Q23", "Where is PRSSE located?", "2nd Floor, Tarkunde Dharampeth High School, near Shankar Nagar Metro Station, North Ambazari Road, Nagpur – 440010."],
+        ["Q24", "How can parents contact PRSSE?", "Phone/WhatsApp: 7249811866\nEmail: [prsscienceexploratory@gmail.com](mailto:prsscienceexploratory@gmail.com)\nWebsite: [www.prsscienceexploratory.in](http://www.prsscienceexploratory.in)"],
+        ["Q25", "Can schools arrange a laboratory visit for their students?", "Yes. PRSSE offers one-day school visits that give students practical laboratory experiences in Physics, Chemistry, Biology and STEM/DIY activities. Schools can contact PRSSE to discuss available dates and suitable themes."],
+        ["Q26", "Which grades can participate in a school laboratory visit?", "The one-day laboratory experience is designed for students in Grades 5–10, with activities planned for different grade groups. Confirm the current offering before publishing."],
+        ["Q27", "How can a school arrange a visit to PRSSE?", "The school can contact PRSSE to discuss the number of students, preferred date and grade group. The centre can then help coordinate a suitable visit."],
+        ["Q28", "Can teachers bring students for experiments related to their school syllabus?", "Yes. PRSSE's activities are designed to complement school learning. Schools can discuss their curriculum requirements with the PRSSE team while planning a visit."],
+        ["Q29", "Does PRSSE conduct teacher training programmes?", "Yes. PRSSE conducts teacher development programmes that focus on experiential learning, inquiry-based teaching, hands-on activities, innovative teaching methods and effective classroom practices."],
+        ["Q30", "Can PRSSE conduct a customised workshop for our school?", "Schools can contact PRSSE to discuss their requirements, such as the subject, grade group, teacher training needs or desired learning outcomes. The centre can then explore suitable workshop arrangements."],
+        ["Q31", "What is the RAISE programme?", "RAISE is a teacher development initiative that promotes innovative, hands-on and inquiry-driven approaches to teaching Science and Mathematics. It helps teachers design engaging learning experiences and apply experiential learning strategies in their classrooms."],
+        ["Q32", "Can teachers participate in PRSSE programmes even if they do not teach science?", "Some programmes may be suitable for teachers from different disciplines, particularly those involving experiential learning, design thinking and interdisciplinary activities. Teachers should check the eligibility and focus of the specific programme."],
+        ["Q33", "What makes PRSSE's learning approach unique?", "PRSSE encourages students to learn by doing. Instead of simply memorising scientific facts, students are encouraged to observe, ask questions, explore, experiment, analyse, discuss and apply what they learn."],
+        ["Q34", "What facilities are available at PRSSE?", "PRSSE provides laboratory facilities and learning resources for hands-on exploration across multiple scientific disciplines. Students can participate in practical experiments, workshops, research projects and exploratory activities."],
+        ["Q35", "Do students get opportunities to interact with scientists and experts?", "Yes. PRSSE organises expert talks, webinars, workshops and other learning opportunities involving experienced educators, scientists and researchers."],
+        ["Q36", "Does PRSSE organise activities outside regular laboratory sessions?", "Yes. Activities include sky-watching sessions, science shows, workshops, science competitions, exhibitions and other enrichment events."],
+        ["Q37", "Can parents participate in any PRSSE activities?", "Yes. PRSSE also conducts community-oriented activities, including Citizen Science programmes and workshops that encourage families to engage with science through observation, exploration and hands-on learning."],
+        ["Q38", "How can I stay updated about upcoming programmes and events?", "Visitors can check the PRSSE website and instagram handle https://www.instagram.com/prs_science_exploratory/?hl=en for programme announcements, admission notifications and event updates. They can also contact the centre directly for information about upcoming activities."],
+        ["Q39", "I am interested in PRSSE. What should I do first?", "Explore the programmes section of the website to understand the available opportunities. If you are a student or parent, check the eligibility criteria and admission schedule. If you are a teacher or school representative, contact PRSSE to discuss your requirements."],
+        ["Q40", "Can I contact PRSSE if I have a question that is not answered on the website?", "Absolutely. You can contact the PRSSE team by phone or email for information about programmes, admission, school visits, teacher training and other activities."],
+        ["Q41", "Can I recommend PRSSE to my school or friends?", "Yes. Students, parents and teachers are welcome to share information about PRSSE's programmes with others who may be interested in experiential science learning."],
+        ["Q42", "What is the best way to understand what PRSSE does?", "Explore the programme details, photographs, event reports and student learning experiences on the website. You can also contact the centre to enquire about a visit and experience the learning environment firsthand."],
+        ["Q43", "What is the current admission schedule?", "June 2026 - March 2027"],
+        ["Q44", "What is the entrance examination syllabus and pattern?", "Pattern may vary every year, syllabus is of middle school science Maharashtra State Board and CBSE"],
+        ["Q45", "What are the current programme fees and payment options?", "Contact PRSSE office"],
+        ["Q47", "What happens if a student misses a session?", "Few extra sessions are conducted throughout the year, students can attend those sessions to cover his/her missed part."],
+        ["Q48", "What safety measures and supervision are in place for laboratory activities?", "All the sessions are conducted in the presence of the teacher only, no student can do anything with chemicals/instruments without the teacher's permission. All lab sessions are guided. Students wear aprons while working in the Chemistry Lab"],
+        ["Q49", "Are transport facilities available, or must parents arrange transport?", "Currently, no such facilities are available, parents must arrange transport."],
+        ["Q50", "How can a student continue after completing one programme?", "Student may continue after completing one program, his/her behaviour, attendance and performance is considered throughout the year for admission in the another program"],
+        ["Q51", "Are programmes available for students who live outside Nagpur?", "Yes, one day school visits and open workshops for all are available for outside students."],
+        ["Q52", "How can schools and teachers collaborate with PRSSE?", "Contact PRSSE office"],
+        ["Q53", "Are there scholarships, concessions or financial assistance options?", "Yes"],
+        ["Q54", "How are students selected for each programme?", "Entrance exam and personal interview"],
+        ["Q56-A", "Are there waiting lists if a programme is full?", "Yes"],
+        ["Q56-B", "Where can visitors find the latest admission notices, forms and programme updates?", "On website’s announcement section"]
+    ];
+
+    assert.equal(engine.curatedQA.length, 55);
+    assert.equal(expectedEntries.length, 55);
+
+    const ids = new Set(engine.curatedQA.map((entry) => entry.id));
+    assert.equal(ids.size, 55);
+
+    expectedEntries.forEach(([id, question, answer], index) => {
+        const stored = engine.curatedQA[index];
+        assert.equal(stored.id, id);
+        assert.equal(stored.question, question);
+        assert.strictEqual(stored.answer, answer);
+
+        // Exact match
+        const exactResult = engine.answerWithPriority(question, {});
+        assert.equal(exactResult.source, "curated", id);
+        assert.equal(exactResult.curatedId, id);
+        assert.strictEqual(exactResult.answer.text, answer);
+
+        // Case-insensitive & punctuation variation match
+        const variedQuestion = "  " + question.toLowerCase().replace(/[?.,]+$/, "") + "!!  ";
+        const variedResult = engine.answerWithPriority(variedQuestion, {});
+        assert.equal(variedResult.source, "curated", variedQuestion);
+        assert.equal(variedResult.curatedId, id);
+        assert.strictEqual(variedResult.answer.text, answer);
+    });
+});
+
+test("curated Q&A matches short queries, synonyms, paraphrases, and disambiguates overlapping topics", () => {
+    const variationCases = [
+        ["Syllabus?", "Q44"],
+        ["Courses offered?", "Q3"],
+        ["What courses are available?", "Q3"],
+        ["Admission process?", "Q8"],
+        ["How do I get admission?", "Q8"],
+        ["Fees?", "Q21"],
+        ["Any extra charges?", "Q22"],
+        ["Where are you located?", "Q23"],
+        ["Contact details?", "Q24"],
+        ["Missed a class. What now?", "Q47"],
+        ["Is transport available?", "Q49"],
+        ["Can I join after completing the course?", "Q50"],
+        ["Any scholarship?", "Q53"],
+        ["What if seats are full?", "Q56-A"],
+        ["Do we need high marks to join?", "Q4"],
+        ["Do students perform experiments or just watch demos?", "Q5"],
+        ["I am not sure if I want to become a scientist, can I join?", "Q6"],
+        ["Can I join if I don't want to pursue science?", "Q16"],
+        ["Difference between LTP and LEP?", "Q17"],
+        ["Are there completion certificates?", "Q12"],
+        ["What is the WhatsApp number?", "Q24"],
+        ["Can PRSSE run a customized workshop for our school?", "Q30"],
+        ["Can non-science teachers attend?", "Q32"],
+        ["How to pay fees? Payment options?", "Q45"],
+        ["Is the lab safe? What about aprons and supervision?", "Q48"],
+        ["Are there programmes for students from outside Nagpur?", "Q51"],
+        ["How can schools collaborate with PRSSE?", "Q52"],
+        ["What is the selection process? Is there a personal interview?", "Q54"],
+        ["Where can I check latest admission notices and forms?", "Q56-B"],
+        ["How can I stay updated on Instagram?", "Q38"],
+        ["What are the admission dates?", "Q43"]
+    ];
+
+    variationCases.forEach(([query, expectedId]) => {
+        const result = engine.answerWithPriority(query, {});
+        assert.equal(result.source, "curated", query);
+        assert.equal(result.curatedId, expectedId, query);
+        const expected = engine.curatedQA.find((entry) => entry.id === expectedId);
+        assert.strictEqual(result.answer.text, expected.answer, query);
+    });
+});
+
+test("curated Q&A handles short follow-ups with context and avoids rewriting", () => {
+    // Emotional cue must NOT rewrite or prepend to a curated answer
+    const confused = engine.answerWithPriority("I am confused. What is PRSSE?", {});
+    assert.equal(confused.source, "curated");
+    assert.equal(confused.curatedId, "Q1");
+    assert.strictEqual(confused.answer.text, engine.curatedQA.find((e) => e.id === "Q1").answer);
+    assert.doesNotMatch(confused.answer.text, /^Let me make that clearer/);
+
+    // School visit context resolves "Which grades?" to Q26, while standalone resolves to Q7
+    const standaloneGrades = engine.answerWithPriority("Which classes can join?", {});
+    assert.equal(standaloneGrades.curatedId, "Q7");
+
+    const schoolVisit = engine.answerWithPriority("Can schools arrange a laboratory visit for their students?", {});
+    assert.equal(schoolVisit.curatedId, "Q25");
+    const visitGrades = engine.answerWithPriority("Which grades?", schoolVisit.context);
+    assert.equal(visitGrades.curatedId, "Q26");
+    const arrangeVisit = engine.answerWithPriority("How can we arrange it?", schoolVisit.context);
+    assert.equal(arrangeVisit.curatedId, "Q27");
+
+    // Fee follow-up
+    const feeFollowUp = engine.answerWithPriority("What about fees?", { programme: "Laboratory Training Programme" });
+    assert.equal(feeFollowUp.source, "curated");
+    assert.equal(feeFollowUp.curatedId, "Q21");
+});
+
+test("curated priority preserves website-derived knowledge as second priority and existing fallback as final fallback", () => {
+    // Curated Priority 1 overrides old website policy for curated topics
+    const location = engine.answerWithPriority("Where is PRSSE located?", {});
+    assert.equal(location.source, "curated");
+    assert.equal(location.curatedId, "Q23");
+    assert.strictEqual(location.answer.text, "2nd Floor, Tarkunde Dharampeth High School, near Shankar Nagar Metro Station, North Ambazari Road, Nagpur – 440010.");
+
+    // Priority 2: Website-derived knowledge still handles non-curated queries cleanly
+    const openingHours = engine.answerWithPriority("What are PRSSE’s opening hours?", {});
+    assert.equal(openingHours.source, "website");
+    assert.match(openingHours.answer.text, /Tuesday to Sunday, 10:00 AM–6:00 PM/);
+
+    const examFee = engine.answerWithPriority("What is the fee for the Entrance Exam?", {});
+    assert.equal(examFee.source, "website");
+    assert.match(examFee.answer.text, /₹50/);
+
+    const lepEligibility = engine.answerWithPriority("Who can join LEP?", {});
+    assert.equal(lepEligibility.source, "website");
+    assert.match(lepEligibility.answer.text, /Laboratory Exposure Programme is for students in Grades 6–8/);
+
+    const class6Join = engine.answerWithPriority("My son is in class 6. Can he join?", {});
+    assert.equal(class6Join.source, "website");
+    assert.match(class6Join.answer.text, /Homi Bhabha Explorer Programme/);
+
+    const facilitiesCount = engine.matchCuratedQA("How many laboratories are there?", {});
+    assert.equal(facilitiesCount, null);
+
+    const studentProgrammes = engine.matchCuratedQA("What programmes are available for students?", {});
+    assert.equal(studentProgrammes, null);
+
+    const scienceFairContext = {
+        lastTopic: {
+            intent: "CONTENT_LOOKUP",
+            title: "Science Fair 2026 - Call for Entries",
+            sources: [{ title: "Science Fair 2026 - Call for Entries", url: "notices.html" }]
+        },
+        lastEvidence: [{
+            heading: "Science Fair 2026 - Call for Entries",
+            text: "Students are invited to participate in the Annual Science Fair 2026. Projects can be submitted from May 15 to June 30, 2026.",
+            url: "https://www.prsscienceexploratory.in/notices.html"
+        }]
+    };
+    assert.equal(engine.matchCuratedQA("When is the last date?", scienceFairContext), null);
+    assert.equal(engine.matchCuratedQA("How can I participate?", scienceFairContext), null);
+
+    // Priority 3: Existing fallback & clarification remain intact
+    const unknownProgramme = engine.answerWithPriority("Tell me about the Quantum Discovery Programme", {});
+    assert.equal(unknownProgramme.source, "website");
+    assert.equal(unknownProgramme.questionState.state, "UNKNOWN_INFORMATION");
+    assert.match(unknownProgramme.answer.text, /can’t find verified PRSSE information/);
+
+    const ambiguousVague = engine.answerWithPriority("What is it all about?", {});
+    assert.equal(ambiguousVague.questionState.state, "AMBIGUOUS");
+    assert.match(ambiguousVague.answer.text, /What would you like me to explain/);
+
+    const timings = engine.answerWithPriority("Timings?", {});
+    assert.equal(timings.questionState.state, "AMBIGUOUS");
+
+    const gibberish = engine.answerWithPriority("canary", {});
+    assert.equal(gibberish.questionState.state, "AMBIGUOUS");
+    assert.match(gibberish.answer.text, /What would you like me to explain/);
+
+    const unhandledLookup = engine.answerWithPriority("Tell me about astrophysics rockets", {});
+    assert.equal(unhandledLookup.source, "fallback");
+    assert.equal(unhandledLookup.handled, false);
+
+    // Browser integration check: findAnswer checks curated match before classifyQuestion and bypasses adaptTone
+    const findAnswerStart = chatbotSource.indexOf("function findAnswer(query)");
+    const findAnswerEnd = chatbotSource.indexOf("\n    addMessage(welcomeMessage", findAnswerStart);
+    const findAnswerSource = chatbotSource.slice(findAnswerStart, findAnswerEnd);
+    assert.ok(
+        findAnswerSource.indexOf("chatbotEngine.matchCuratedQA(query, conversationContext)") <
+        findAnswerSource.indexOf("questionState.state === \"AMBIGUOUS\"")
+    );
+});
+
+test("browser chat widget renders curated exact answers, multi-line links, website answers, and fallback end-to-end", async () => {
+    const vm = require("node:vm");
+    function createEl(tagName) {
+        const el = {
+            tagName: String(tagName).toUpperCase(),
+            children: [],
+            attributes: {},
+            listeners: {},
+            className: "",
+            _innerHTML: "",
+            _textContent: "",
+            style: {},
+            hidden: false,
+            disabled: false,
+            value: "",
+            scrollTop: 0,
+            scrollHeight: 0,
+            classList: {
+                toggle: () => {},
+                add: () => {},
+                remove: () => {},
+                contains: (c) => String(el.className).split(/\s+/).includes(c)
+            },
+            setAttribute: (k, v) => { el.attributes[k] = String(v); },
+            getAttribute: (k) => el.attributes[k] || null,
+            addEventListener: (ev, fn) => { el.listeners[ev] = el.listeners[ev] || []; el.listeners[ev].push(fn); },
+            appendChild: (child) => { el.children.push(child); return child; },
+            replaceChildren: () => { el.children = []; },
+            remove: () => {},
+            focus: () => {},
+            animate: () => ({ cancel: () => {}, onfinish: null }),
+            closest: () => null,
+            querySelectorAll: (sel) => {
+                if (sel === ".prsse-chat__typing") return [];
+                if (sel === ".prsse-chat__suggestions button") return [];
+                return [];
+            },
+            querySelector: (sel) => {
+                if (sel === ".prsse-chat__launcher") return createEl("button");
+                if (sel === ".prsse-chat__panel") return createEl("div");
+                if (sel === ".prsse-chat__close") return createEl("button");
+                if (sel === ".prsse-chat__clear") return clearBtnEl;
+                if (sel === ".prsse-chat__status") return createEl("div");
+                if (sel === ".prsse-chat__messages") return messagesEl;
+                if (sel === ".prsse-chat__form") return formEl;
+                if (sel === "#prsse-chat-input") return inputEl;
+                if (sel === 'button[type="submit"]') return submitBtnEl;
+                return null;
+            }
+        };
+        Object.defineProperty(el, "textContent", {
+            get: () => el._textContent + el.children.map((c) => c.textContent).join(""),
+            set: (v) => { el._textContent = String(v); el.children = []; }
+        });
+        Object.defineProperty(el, "innerHTML", {
+            get: () => el._innerHTML,
+            set: (v) => { el._innerHTML = String(v); }
+        });
+        Object.defineProperty(el, "childElementCount", {
+            get: () => el.children.length
+        });
+        return el;
+    }
+
+    const clearBtnEl = createEl("button");
+    const messagesEl = createEl("div");
+    const formEl = createEl("form");
+    const inputEl = createEl("input");
+    const submitBtnEl = createEl("button");
+    const mainEl = htmlNode("main", {
+        children: [
+            htmlNode("h1", { text: "About PRSSE" }),
+            htmlNode("p", { text: "PRSSE offers hands-on science learning in Nagpur." })
+        ]
+    });
+
+    const windowObj = {
+        location: { href: "https://www.prsscienceexploratory.in/index.html", pathname: "/index.html", origin: "https://www.prsscienceexploratory.in" },
+        matchMedia: () => ({ matches: false }),
+        requestAnimationFrame: (fn) => { fn(); return 1; },
+        cancelAnimationFrame: () => {},
+        setTimeout: (fn) => { fn(); return 1; }
+    };
+    const documentObj = {
+        currentScript: { src: "https://www.prsscienceexploratory.in/assets/js/chatbot.js" },
+        title: "PRSSE",
+        head: createEl("head"),
+        body: createEl("body"),
+        createElement: (tag) => createEl(tag),
+        createTextNode: (txt) => ({ tagName: "#TEXT", textContent: String(txt), children: [] }),
+        querySelector: (sel) => (sel.includes("main") ? mainEl : null),
+        addEventListener: () => {}
+    };
+
+    const sandbox = {
+        window: windowObj,
+        document: documentObj,
+        URL: URL,
+        Promise: Promise,
+        Set: Set,
+        Map: Map,
+        Array: Array,
+        Object: Object,
+        Number: Number,
+        String: String,
+        Boolean: Boolean,
+        RegExp: RegExp,
+        Math: Math,
+        Date: Date,
+        Error: Error,
+        encodeURIComponent: encodeURIComponent,
+        console: console,
+        DOMParser: function () {
+            return {
+                parseFromString: () => ({
+                    body: mainEl,
+                    querySelector: () => mainEl
+                })
+            };
+        },
+        fetch: async () => ({
+            ok: true,
+            status: 200,
+            text: async () => "<html><body><main><h1>PRSSE</h1></main></body></html>"
+        })
+    };
+    windowObj.window = windowObj;
+    vm.runInNewContext(chatbotSource, sandbox);
+
+    async function askInBrowser(q) {
+        inputEl.value = q;
+        const submitHandler = formEl.listeners.submit[0];
+        await submitHandler({ preventDefault: () => {} });
+        const lastAssistant = messagesEl.children[messagesEl.children.length - 1];
+        return lastAssistant;
+    }
+
+    // 1. Curated Q24 multi-line + links rendered cleanly
+    const contactMsg = await askInBrowser("Contact details?");
+    const answerDiv = contactMsg.children[0];
+    assert.equal(answerDiv.children.length, 3);
+    assert.equal(answerDiv.children[0].textContent, "Phone/WhatsApp: 7249811866");
+    assert.equal(answerDiv.children[1].children[1].tagName, "A");
+    assert.equal(answerDiv.children[1].children[1].href, "mailto:prsscienceexploratory@gmail.com");
+    assert.equal(answerDiv.children[2].children[1].href, "http://www.prsscienceexploratory.in");
+
+    // 2. Curated Q43 retained exact
+    const scheduleMsg = await askInBrowser("What is the current admission schedule?");
+    assert.equal(scheduleMsg.children[0].textContent, "June 2026 - March 2027");
+
+    // 3. Priority 2 website policy still works in browser
+    const hoursMsg = await askInBrowser("What are your visiting hours?");
+    assert.match(hoursMsg.children[0].textContent, /Tuesday to Sunday, 10:00 AM–6:00 PM/);
+
+    const examFeeMsg = await askInBrowser("What is the fee for the Entrance Exam?");
+    assert.match(examFeeMsg.children[0].textContent, /₹50/);
+
+    // 4. Priority 3 fallback still works in browser
+    const fallbackMsg = await askInBrowser("Tell me about the Quantum Discovery Programme");
+    assert.match(fallbackMsg.children[0].textContent, /can’t find verified PRSSE information/);
+});
+
+test("comprehensive custom keywords, short phrases, abbreviations, and spelling variants resolve accurately", () => {
+    const singleAndShortCurated = [
+        ["Admission?", "Q8"],
+        ["Admissions?", "Q8"],
+        ["Pattern?", "Q44"],
+        ["Entrance pattern?", "Q44"],
+        ["Selection?", "Q54"],
+        ["Interview?", "Q54"],
+        ["Certificates?", "Q12"],
+        ["Certificate?", "Q12"],
+        ["Safety?", "Q48"],
+        ["Supervision?", "Q48"],
+        ["Waiting list?", "Q56-A"],
+        ["Waitlist?", "Q56-A"],
+        ["Phone?", "Q24"],
+        ["Email?", "Q24"],
+        ["WhatsApp?", "Q24"],
+        ["Address?", "Q23"],
+        ["Directions?", "Q23"],
+        ["Lab facilities?", "Q34"],
+        ["Facilities?", "Q34"],
+        ["Experiments?", "Q5"],
+        ["Guidance?", "Q18"],
+        ["Competitions?", "Q11"],
+        ["Olympiads?", "Q11"],
+        ["School visits?", "Q25"],
+        ["Benefits?", "Q14"],
+        ["RAISE?", "Q31"],
+        ["What is the difference between LTP and LEP?", "Q17"],
+        ["What subjects will students learn?", "Q3"],
+        ["Can students from outside Nagpur participate?", "Q51"],
+        ["SYLLABOUS?", "Q44"],
+        ["SCHOLARSHIP?", "Q53"],
+        ["PAYMENT?", "Q45"],
+        ["cost?", "Q21"]
+    ];
+
+    singleAndShortCurated.forEach(([query, expectedId]) => {
+        const result = engine.answerWithPriority(query, {});
+        assert.equal(result.source, "curated", query);
+        assert.equal(result.curatedId, expectedId, query);
+    });
+
+    // Website-derived single keywords & abbreviations
+    const ltp = engine.answerWithPriority("LTP?", {});
+    assert.equal(ltp.source, "website");
+    assert.match(ltp.answer.text, /Laboratory Training Programme/i);
+
+    const lep = engine.answerWithPriority("LEP?", {});
+    assert.equal(lep.source, "website");
+    assert.equal(lep.questionState.informationAttribute, "PROGRAMMES");
+
+    // "What are PRSSE's opening hours?" no longer gets misclassified as ABOUT
+    assert.equal(engine.recognizeInformationAttribute("What are PRSSE’s opening hours?"), "OPENING_HOURS");
+    const prsseHours = engine.answerWithPriority("What are PRSSE’s opening hours?", {});
+    assert.equal(prsseHours.source, "website");
+    assert.match(prsseHours.answer.text, /Tuesday to Sunday, 10:00 AM–6:00 PM/);
+
+    // "How can I register?" resolves via website registration
+    const register = engine.answerWithPriority("How can I register?", {});
+    assert.equal(register.source, "website");
+    assert.match(register.answer.text, /Announcements page/i);
+
+    // Spelling variant in normalize
+    assert.equal(engine.normalize("syllabous"), "syllabus");
+    assert.equal(engine.normalize("scholarshp"), "scholarship");
+});
+
+test("contextual follow-ups and topic switching work cleanly across curated and website knowledge", () => {
+    // 1. LTP -> Timing? / What about its timing? / Is it available for class 8? / How much does it cost? / And the syllabus?
+    const ltpIntro = engine.answerWithPriority("Tell me about the Laboratory Training Programme.", {});
+    assert.equal(ltpIntro.context.programme, "Laboratory Training Programme");
+
+    const ltpTiming = engine.answerWithPriority("Timing?", ltpIntro.context);
+    assert.match(ltpTiming.answer.text, /35–40 sessions per year, with a two-hour session each week/);
+
+    const ltpItsTiming = engine.answerWithPriority("What about its timing?", ltpIntro.context);
+    assert.match(ltpItsTiming.answer.text, /35–40 sessions per year, with a two-hour session each week/);
+
+    const ltpClass8 = engine.answerWithPriority("Is it available for class 8?", ltpIntro.context);
+    assert.match(ltpClass8.answer.text, /Yes, Grade 8 students can join.*Grades 6, 7, or 8/i);
+
+    const ltpCost = engine.answerWithPriority("How much does it cost?", ltpIntro.context);
+    assert.equal(ltpCost.source, "curated");
+    assert.equal(ltpCost.curatedId, "Q21");
+
+    const ltpSyllabus = engine.answerWithPriority("And the syllabus?", ltpIntro.context);
+    assert.equal(ltpSyllabus.source, "curated");
+    assert.equal(ltpSyllabus.curatedId, "Q44");
+
+    // 2. RAISE -> Who can attend?
+    const raiseIntro = engine.answerWithPriority("What is the RAISE programme?", {});
+    assert.equal(raiseIntro.source, "curated");
+    assert.equal(raiseIntro.curatedId, "Q31");
+    assert.equal(raiseIntro.context.programme, "RAISE Teacher Development");
+
+    const raiseEligibility = engine.answerWithPriority("Who can attend?", raiseIntro.context);
+    assert.equal(raiseEligibility.source, "website");
+    assert.match(raiseEligibility.answer.text, /Science and Mathematics teachers/i);
+
+    // 3. Exhibition / Event context -> When? / Timing?
+    const eventContext = {
+        lastTopic: {
+            intent: "EVENTS",
+            title: "Upcoming Science Exhibition 2026",
+            sources: [{ title: "Events", url: "events.html" }]
+        },
+        lastEvidence: [{
+            heading: "Upcoming Science Exhibition 2026",
+            text: "Join the Upcoming Science Exhibition on October 18, 2026 from 10:00 AM to 4:00 PM at PRSSE.",
+            dates: ["October 18, 2026", "10:00 AM to 4:00 PM"],
+            url: "https://www.prsscienceexploratory.in/events.html"
+        }]
+    };
+    const whenEvent = engine.answerWithPriority("When?", eventContext);
+    assert.match(whenEvent.answer.text, /October 18, 2026/);
+    assert.match(whenEvent.answer.text, /10:00 AM to 4:00 PM/);
+
+    const timingEvent = engine.answerWithPriority("Timing?", eventContext);
+    assert.match(timingEvent.answer.text, /October 18, 2026/);
+
+    // 4. Similar keywords with different contexts (Entrance exam fee vs Programme fee; Event registration vs LTP admission)
+    const examContext = { lastTopic: { title: "Entrance Exam", intent: "FEES" } };
+    const examFeeFollowUp = engine.answerWithPriority("Fees?", examContext);
+    assert.equal(examFeeFollowUp.source, "website");
+    assert.match(examFeeFollowUp.answer.text, /₹50/);
+
+    const fairContext = { lastTopic: { title: "Science Fair 2026", intent: "EVENTS" } };
+    assert.equal(engine.matchCuratedQA("Admission?", fairContext), null);
+
+    // 5. Topic switching: LTP -> Location -> Visiting hours (no stale LTP leakage)
+    const switchedToLocation = engine.answerWithPriority("Where is PRSSE located?", ltpIntro.context);
+    assert.equal(switchedToLocation.curatedId, "Q23");
+    const switchedToHours = engine.answerWithPriority("When can I visit?", switchedToLocation.context);
+    assert.match(switchedToHours.answer.text, /Tuesday to Sunday, 10:00 AM–6:00 PM/);
+});
+
+test("browser sandbox resolves website-only single keywords, STEM, exhibition timing, and unknown fallback", async () => {
+    const vm = require("node:vm");
+    function createEl(tagName) {
+        const el = {
+            tagName: String(tagName).toUpperCase(),
+            children: [],
+            attributes: {},
+            listeners: {},
+            className: "",
+            _innerHTML: "",
+            _textContent: "",
+            style: {},
+            hidden: false,
+            disabled: false,
+            value: "",
+            scrollTop: 0,
+            scrollHeight: 0,
+            classList: {
+                toggle: () => {},
+                add: () => {},
+                remove: () => {},
+                contains: (c) => String(el.className).split(/\s+/).includes(c)
+            },
+            setAttribute: (k, v) => { el.attributes[k] = String(v); },
+            getAttribute: (k) => el.attributes[k] || null,
+            addEventListener: (ev, fn) => { el.listeners[ev] = el.listeners[ev] || []; el.listeners[ev].push(fn); },
+            appendChild: (child) => { el.children.push(child); return child; },
+            replaceChildren: () => { el.children = []; },
+            remove: () => {},
+            focus: () => {},
+            animate: () => ({ cancel: () => {}, onfinish: null }),
+            closest: () => null,
+            querySelectorAll: () => [],
+            querySelector: (sel) => {
+                if (sel === ".prsse-chat__launcher") return createEl("button");
+                if (sel === ".prsse-chat__panel") return createEl("div");
+                if (sel === ".prsse-chat__close") return createEl("button");
+                if (sel === ".prsse-chat__clear") return clearBtnEl;
+                if (sel === ".prsse-chat__status") return createEl("div");
+                if (sel === ".prsse-chat__messages") return messagesEl;
+                if (sel === ".prsse-chat__form") return formEl;
+                if (sel === "#prsse-chat-input") return inputEl;
+                if (sel === 'button[type="submit"]') return submitBtnEl;
+                return null;
+            }
+        };
+        Object.defineProperty(el, "textContent", {
+            get: () => el._textContent + el.children.map((c) => c.textContent).join(""),
+            set: (v) => { el._textContent = String(v); el.children = []; }
+        });
+        Object.defineProperty(el, "innerHTML", {
+            get: () => el._innerHTML,
+            set: (v) => { el._innerHTML = String(v); }
+        });
+        Object.defineProperty(el, "childElementCount", {
+            get: () => el.children.length
+        });
+        return el;
+    }
+
+    const clearBtnEl = createEl("button");
+    const messagesEl = createEl("div");
+    const formEl = createEl("form");
+    const inputEl = createEl("input");
+    const submitBtnEl = createEl("button");
+
+    const siteRootNode = htmlNode("main", {
+        children: [
+            htmlNode("h1", { text: "PRSSE Overview" }),
+            htmlNode("p", { text: "PRSSE provides hands-on learning experiences across Chemistry, Physics, Biology, Astronomy, Mathematics, and Design Thinking." }),
+            htmlNode("h2", { text: "Core Annual Student Programmes" }),
+            htmlNode("p", { text: "This flagship programme gives systematic laboratory training across Physics, Chemistry, Biology, Mathematics, Electronics, and DIY activities." }),
+            htmlNode("h2", { text: "SEELAB" }),
+            htmlNode("p", { text: "SEELAB is PRSSE's hands-on science experimental lab programme for curious students." }),
+            htmlNode("h2", { text: "Webinars" }),
+            htmlNode("p", { text: "PRSSE conducts expert science webinars for students and teachers." }),
+            htmlNode("h2", { text: "Upcoming Science Exhibition" }),
+            htmlNode("div", {
+                className: "notice-item",
+                children: [
+                    htmlNode("span", { className: "notice-date", text: "December 20, 2026" }),
+                    htmlNode("h3", { className: "notice-title", text: "Annual Science Exhibition" }),
+                    htmlNode("div", {
+                        className: "notice-content",
+                        children: [htmlNode("p", { text: "The Annual Science Exhibition will be held on December 20, 2026 from 11:00 AM to 5:00 PM." })]
+                    })
+                ]
+            })
+        ]
+    });
+
+    const windowObj = {
+        location: { href: "https://www.prsscienceexploratory.in/about.html", pathname: "/about.html", origin: "https://www.prsscienceexploratory.in" },
+        matchMedia: () => ({ matches: false }),
+        requestAnimationFrame: (fn) => { fn(); return 1; },
+        cancelAnimationFrame: () => {},
+        setTimeout: (fn) => { fn(); return 1; }
+    };
+    const documentObj = {
+        currentScript: { src: "https://www.prsscienceexploratory.in/assets/js/chatbot.js" },
+        title: "About PRSSE",
+        head: createEl("head"),
+        body: createEl("body"),
+        createElement: (tag) => createEl(tag),
+        createTextNode: (txt) => ({ tagName: "#TEXT", textContent: String(txt), children: [] }),
+        querySelector: (sel) => (sel.includes("main") ? siteRootNode : null),
+        addEventListener: () => {}
+    };
+
+    const sandbox = {
+        window: windowObj,
+        document: documentObj,
+        URL: URL,
+        Promise: Promise,
+        Set: Set,
+        Map: Map,
+        Array: Array,
+        Object: Object,
+        Number: Number,
+        String: String,
+        Boolean: Boolean,
+        RegExp: RegExp,
+        Math: Math,
+        Date: Date,
+        Error: Error,
+        encodeURIComponent: encodeURIComponent,
+        console: console,
+        DOMParser: function () {
+            return {
+                parseFromString: () => ({
+                    body: siteRootNode,
+                    querySelector: () => siteRootNode
+                })
+            };
+        },
+        fetch: async () => ({
+            ok: true,
+            status: 200,
+            text: async () => "<html><body><main></main></body></html>"
+        })
+    };
+    windowObj.window = windowObj;
+    vm.runInNewContext(chatbotSource, sandbox);
+
+    async function askInBrowser(q) {
+        inputEl.value = q;
+        await formEl.listeners.submit[0]({ preventDefault: () => {} });
+        return messagesEl.children[messagesEl.children.length - 1].children[0].textContent;
+    }
+
+    // Website-only single custom keywords
+    assert.match(await askInBrowser("SEELAB?"), /SEELAB is PRSSE's hands-on science experimental lab programme/);
+    assert.match(await askInBrowser("Webinars?"), /expert science webinars/i);
+    assert.match(await askInBrowser("STEM?"), /STEM and DIY activities/i);
+    assert.match(await askInBrowser("Physics?"), /Physics is included in PRSSE’s hands-on learning areas/);
+
+    // Contextual exhibition follow-up in browser
+    const exhibitionReply = await askInBrowser("Tell me about the upcoming science exhibition.");
+    assert.match(exhibitionReply, /Annual Science Exhibition/i);
+    const whenReply = await askInBrowser("When?");
+    assert.match(whenReply, /December 20, 2026/);
+
+    // Topic switch clears exhibition context and answers PRSSE opening hours
+    const hoursReply = await askInBrowser("What are PRSSE’s opening hours?");
+    assert.match(hoursReply, /Tuesday to Sunday, 10:00 AM–6:00 PM/);
+    assert.match(await askInBrowser("Timings?"), /Tuesday to Sunday, 10:00 AM–6:00 PM/);
+
+    // Reset conversation, then verify genuinely unknown keyword & ambiguous standalone keyword
+    clearBtnEl.listeners.click[0]();
+    const unknownReply = await askInBrowser("canary");
+    assert.match(unknownReply, /What would you like me to explain/);
+
+    const ambiguousTiming = await askInBrowser("Timings?");
+    assert.match(ambiguousTiming, /visitor opening hours or a student programme’s session schedule/);
+});
+
+test("real 16-HTML-page browser E2E suite verifies custom keywords, contextual Timing?, topic switching, and curated Priority 1", async () => {
+    const vm = require("node:vm");
+    const rootDir = path.join(__dirname, "..");
+
+    function decodeHtmlEntities(str) {
+        return str
+            .replace(/&amp;/g, "&")
+            .replace(/&lt;/g, "<")
+            .replace(/&gt;/g, ">")
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;|&apos;/g, "'")
+            .replace(/&nbsp;/g, " ")
+            .replace(/&ndash;/g, "–")
+            .replace(/&mdash;/g, "—")
+            .replace(/&rsquo;/g, "’")
+            .replace(/&#(\d+);/g, (_, n) => String.fromCharCode(Number(n)))
+            .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)));
+    }
+
+    function parseHtmlToNodeTree(htmlString) {
+        const cleaned = String(htmlString || "")
+            .replace(/<!--[\s\S]*?-->/g, "")
+            .replace(/<(script|style|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, "");
+        const voidTags = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"]);
+        function makeNode(tagName, attrs, parent) {
+            const attributes = attrs || {};
+            const classSet = new Set(String(attributes.class || "").split(/\s+/).filter(Boolean));
+            const node = {
+                tagName: String(tagName).toUpperCase(),
+                children: [],
+                _text: "",
+                parentNode: parent || null,
+                attributes: attributes,
+                href: attributes.href || "",
+                classList: { contains: (c) => classSet.has(c) },
+                getAttribute: (name) => (Object.prototype.hasOwnProperty.call(attributes, name) ? attributes[name] : null),
+                closest: (sel) => {
+                    const wanted = String(sel || "").toLowerCase().split(",").map((s) => s.trim());
+                    let cur = node;
+                    while (cur) {
+                        const t = cur.tagName.toLowerCase();
+                        for (const w of wanted) {
+                            if (w === t || (w.startsWith(".") && cur.classList.contains(w.slice(1)))) return cur;
+                        }
+                        cur = cur.parentNode;
+                    }
+                    return null;
+                },
+                querySelector: (sel) => findAll(node, sel)[0] || null,
+                querySelectorAll: (sel) => findAll(node, sel),
+                get textContent() {
+                    return node.children.map((c) => c.textContent).join("");
+                }
+            };
+            return node;
+        }
+        function matchesSimple(node, selector) {
+            if (!node.tagName || node.tagName === "#TEXT") return false;
+            const s = selector.trim();
+            if (!s) return false;
+            if (s === "[role='main']" || s === '[role="main"]') return node.getAttribute("role") === "main";
+            const dot = s.indexOf(".");
+            if (dot > 0) {
+                return node.tagName.toLowerCase() === s.slice(0, dot).toLowerCase() &&
+                    node.classList.contains(s.slice(dot + 1));
+            }
+            if (s.startsWith(".")) return node.classList.contains(s.slice(1));
+            return node.tagName.toLowerCase() === s.toLowerCase();
+        }
+        function findAll(root, selectorList) {
+            const selectors = String(selectorList || "").split(",").map((s) => s.trim()).filter(Boolean);
+            const results = [];
+            (function walk(cur) {
+                for (const child of cur.children || []) {
+                    if (child.tagName === "#TEXT") continue;
+                    if (selectors.some((sel) => matchesSimple(child, sel))) results.push(child);
+                    walk(child);
+                }
+            })(root);
+            return results;
+        }
+
+        const root = makeNode("DOCUMENT", {}, null);
+        const stack = [root];
+        const tokenRe = /<(\/?)([a-zA-Z][a-zA-Z0-9:-]*)([^>]*)>|([^<]+)/g;
+        let match;
+        while ((match = tokenRe.exec(cleaned))) {
+            const top = stack[stack.length - 1];
+            if (match[4]) {
+                top.children.push({ tagName: "#TEXT", textContent: decodeHtmlEntities(match[4]), children: [] });
+                continue;
+            }
+            const isClose = match[1] === "/";
+            const tag = match[2].toLowerCase();
+            const rawAttrs = match[3] || "";
+            if (isClose) {
+                for (let i = stack.length - 1; i > 0; i -= 1) {
+                    if (stack[i].tagName.toLowerCase() === tag) {
+                        stack.length = i;
+                        break;
+                    }
+                }
+                continue;
+            }
+            const attrs = {};
+            const attrRe = /([a-zA-Z0-9:-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+            let am;
+            while ((am = attrRe.exec(rawAttrs))) {
+                attrs[am[1].toLowerCase()] = decodeHtmlEntities(am[2] || am[3] || am[4] || "");
+            }
+            const el = makeNode(tag, attrs, top);
+            top.children.push(el);
+            if (!voidTags.has(tag) && !/\/\s*$/.test(rawAttrs)) {
+                stack.push(el);
+            }
+        }
+        const body = findAll(root, "body")[0] || root;
+        const titleEl = findAll(root, "title")[0];
+        return {
+            body: body,
+            title: titleEl ? titleEl.textContent : "",
+            querySelector: (sel) => findAll(root, sel)[0] || null,
+            querySelectorAll: (sel) => findAll(root, sel)
+        };
+    }
+
+    function createWidgetEl(tagName) {
+        const el = {
+            tagName: String(tagName).toUpperCase(),
+            children: [],
+            attributes: {},
+            listeners: {},
+            className: "",
+            _innerHTML: "",
+            _textContent: "",
+            style: {},
+            hidden: false,
+            disabled: false,
+            value: "",
+            scrollTop: 0,
+            scrollHeight: 0,
+            classList: {
+                toggle: () => {},
+                add: () => {},
+                remove: () => {},
+                contains: (c) => String(el.className).split(/\s+/).includes(c)
+            },
+            setAttribute: (k, v) => { el.attributes[k] = String(v); },
+            getAttribute: (k) => el.attributes[k] || null,
+            addEventListener: (ev, fn) => { el.listeners[ev] = el.listeners[ev] || []; el.listeners[ev].push(fn); },
+            appendChild: (child) => { el.children.push(child); return child; },
+            replaceChildren: () => { el.children = []; },
+            remove: () => {},
+            focus: () => {},
+            animate: () => ({ cancel: () => {}, onfinish: null }),
+            closest: () => null,
+            querySelectorAll: () => [],
+            querySelector: (sel) => {
+                if (sel === ".prsse-chat__launcher") return launcherBtnEl;
+                if (sel === ".prsse-chat__panel") return createWidgetEl("div");
+                if (sel === ".prsse-chat__close") return createWidgetEl("button");
+                if (sel === ".prsse-chat__clear") return clearBtnEl;
+                if (sel === ".prsse-chat__status") return statusEl;
+                if (sel === ".prsse-chat__messages") return messagesEl;
+                if (sel === ".prsse-chat__form") return formEl;
+                if (sel === "#prsse-chat-input") return inputEl;
+                if (sel === 'button[type="submit"]') return submitBtnEl;
+                return null;
+            }
+        };
+        Object.defineProperty(el, "textContent", {
+            get: () => el._textContent + el.children.map((c) => c.textContent).join(""),
+            set: (v) => { el._textContent = String(v); el.children = []; }
+        });
+        Object.defineProperty(el, "innerHTML", {
+            get: () => el._innerHTML,
+            set: (v) => { el._innerHTML = String(v); }
+        });
+        Object.defineProperty(el, "childElementCount", {
+            get: () => el.children.length
+        });
+        return el;
+    }
+
+    const launcherBtnEl = createWidgetEl("button");
+    const clearBtnEl = createWidgetEl("button");
+    const statusEl = createWidgetEl("div");
+    const messagesEl = createWidgetEl("div");
+    const formEl = createWidgetEl("form");
+    const inputEl = createWidgetEl("input");
+    const submitBtnEl = createWidgetEl("button");
+    let sectionWidgetEl = null;
+
+    const indexDoc = parseHtmlToNodeTree(fs.readFileSync(path.join(rootDir, "index.html"), "utf8"));
+    const windowObj = {
+        location: { href: "https://www.prsscienceexploratory.in/index.html", pathname: "/index.html", origin: "https://www.prsscienceexploratory.in" },
+        matchMedia: () => ({ matches: false }),
+        requestAnimationFrame: (fn) => { fn(); return 1; },
+        cancelAnimationFrame: () => {},
+        setTimeout: (fn) => { fn(); return 1; }
+    };
+    const documentObj = {
+        currentScript: { src: "https://www.prsscienceexploratory.in/assets/js/chatbot.js" },
+        title: indexDoc.title,
+        head: createWidgetEl("head"),
+        body: Object.assign(createWidgetEl("body"), {
+            appendChild: (node) => {
+                if (node && node.className && node.className.includes("prsse-chat")) sectionWidgetEl = node;
+                return node;
+            }
+        }),
+        createElement: (tag) => createWidgetEl(tag),
+        createTextNode: (txt) => ({ tagName: "#TEXT", textContent: String(txt), children: [] }),
+        querySelector: (sel) => indexDoc.querySelector(sel),
+        addEventListener: () => {}
+    };
+
+    const sandbox = {
+        window: windowObj,
+        document: documentObj,
+        URL: URL,
+        Promise: Promise,
+        Set: Set,
+        Map: Map,
+        Array: Array,
+        Object: Object,
+        Number: Number,
+        String: String,
+        Boolean: Boolean,
+        RegExp: RegExp,
+        Math: Math,
+        Date: Date,
+        Error: Error,
+        encodeURIComponent: encodeURIComponent,
+        console: console,
+        DOMParser: function () {
+            return { parseFromString: (html) => parseHtmlToNodeTree(html) };
+        },
+        fetch: async (urlStr) => {
+            const pageName = String(urlStr).split("/").pop().split("?")[0] || "index.html";
+            const filePath = path.join(rootDir, pageName);
+            const html = fs.readFileSync(filePath, "utf8");
+            return { ok: true, status: 200, text: async () => html };
+        }
+    };
+    windowObj.window = windowObj;
+    vm.runInNewContext(chatbotSource, sandbox);
+
+    // Wait for async page indexing across all 16 HTML pages
+    await new Promise((resolve) => setImmediate(resolve));
+
+    // Verify UI subtitle, welcome greeting (including bold prompt), and safe DOM rendering
+    assert.ok(sectionWidgetEl);
+    assert.match(sectionWidgetEl._innerHTML, /Your PRSSE intelligence guide/);
+    const welcomeBubble = messagesEl.children[0].children[0];
+    assert.match(welcomeBubble.textContent, /Hey there! 👋 Welcome to Ask PRSSE\./);
+    assert.match(welcomeBubble.textContent, /Not sure where to begin\? Try one of the suggested questions below\./);
+    assert.ok(!welcomeBubble.textContent.includes("**"), "Bold markdown asterisks should render as <strong>, not literal **");
+    assert.ok(welcomeBubble.children.some((p) => (p.children || []).some((c) => c.tagName === "STRONG")));
+
+    async function ask(q) {
+        inputEl.value = q;
+        await formEl.listeners.submit[0]({ preventDefault: () => {} });
+        return messagesEl.children[messagesEl.children.length - 1].children[0];
+    }
+    function resetChat() {
+        clearBtnEl.listeners.click[0]();
+    }
+
+    // A. Standalone single custom keywords across real site & curated Q&A
+    resetChat();
+    assert.match((await ask("Timing?")).textContent, /visitor opening hours or a student programme’s session schedule/);
+    resetChat();
+    assert.match((await ask("Timings?")).textContent, /visitor opening hours or a student programme’s session schedule/);
+    assert.match((await ask("Courses?")).textContent, /Physics, Chemistry, Biology.*various programmes and activities/i);
+    assert.match((await ask("LTP?")).textContent, /Laboratory Training Programme/i);
+    assert.match((await ask("LEP?")).textContent, /Laboratory Exposure Programme/i);
+    resetChat();
+    assert.match((await ask("Admission?")).textContent, /merit-based entrance examination/i);
+    assert.match((await ask("Fees?")).textContent, /Fees vary as per the program/i);
+    assert.match((await ask("STEM?")).textContent, /STEM/i);
+    assert.match((await ask("SEELAB?")).textContent, /SEELAB/i);
+    assert.match((await ask("Webinars?")).textContent, /webinar sessions|YouTube/i);
+    assert.match((await ask("Physics?")).textContent, /Physics/i);
+    assert.match((await ask("Astronomy?")).textContent, /Astronomy/i);
+    assert.match((await ask("Scholarship?")).textContent, /^Yes$/);
+    assert.match((await ask("Facilities?")).textContent, /Physics, Chemistry, Biology, Mathematics|laboratory/i);
+    assert.match((await ask("Transport?")).textContent, /parents must arrange transport/i);
+
+    // B. Contextual conversations (resolved directly without asking clarifying Timing?)
+    resetChat();
+    assert.match((await ask("Tell me about the Laboratory Training Programme.")).textContent, /Laboratory Training Programme/i);
+    assert.match((await ask("Timing?")).textContent, /two-hour session each week|weekday|1 hour 45 minutes|Sunday|10:00 AM/i);
+    assert.match((await ask("Fees?")).textContent, /Fees vary as per the program|free|cost/i);
+    assert.match((await ask("Which classes?")).textContent, /Grades?\s*6.*9|Grades?\s*6\s*[–-]\s*9/i);
+
+    resetChat();
+    assert.match((await ask("Tell me about Bose Explorer.")).textContent, /Bose Explorer/i);
+    assert.match((await ask("Timing?")).textContent, /Grade 8|Bose Explorer|4:30 PM/i);
+
+    resetChat();
+    assert.match((await ask("What is RAISE?")).textContent, /RAISE|Teacher Development/i);
+    assert.match((await ask("Who can attend?")).textContent, /Science and Mathematics teachers/i);
+    assert.match((await ask("Duration?")).textContent, /year-long/i);
+
+    resetChat();
+    assert.match((await ask("What happens in the lab?")).textContent, /hands-on|experiments|Physics|Chemistry|Biology/i);
+    assert.match((await ask("Timing?")).textContent, /two-hour session each week|weekday|1 hour 45 minutes|Sunday/i);
+
+    resetChat();
+    assert.match((await ask("Where is PRSSE located?")).textContent, /Gandhi Sagar|Nagpur/i);
+    assert.match((await ask("Timing?")).textContent, /Tuesday to Sunday, 10:00 AM–6:00 PM/);
+
+    resetChat();
+    assert.match((await ask("Tell me about Summer Camp.")).textContent, /Summer Camp/i);
+    assert.match((await ask("Timing?")).textContent, /2:00 PM\s*[-–]\s*5:00 PM|9th June/i);
+
+    // C. Topic switching clears stale programme/event/location context
+    resetChat();
+    await ask("Tell me about LTP.");
+    await ask("How do I apply for admission?");
+    assert.match((await ask("Tell me about the Science Fair.")).textContent, /Science Fair 2026/i);
+    assert.match((await ask("When?")).textContent, /May 15 to June 30, 2026|May 1, 2026/);
+    assert.match((await ask("Timing?")).textContent, /May 15 to June 30, 2026|June 2026|10:00 AM–6:00 PM/);
+    assert.match((await ask("Where?")).textContent, /Gandhi Sagar|Nagpur/);
+
+    resetChat();
+    await ask("What is RAISE?");
+    await ask("Tell me about LTP.");
+    assert.match((await ask("Timing?")).textContent, /two-hour session each week|weekday|1 hour 45 minutes|Sunday/i);
+
+    // D. Negative / ambiguity / safe rendering checks
+    resetChat();
+    assert.match((await ask("Programme?")).textContent, /Year-long Laboratory Training.*Teacher Development Programme \(RAISE\)/i);
+    resetChat();
+    assert.match((await ask("Tell me about that programme.")).textContent, /share its exact name|Which programme|share the programme|clarify/i);
+    resetChat();
+    assert.match((await ask("Science?")).textContent, /What would you like me to explain/i);
+    resetChat();
+    assert.match((await ask("canary")).textContent, /What would you like me to explain|share the topic/i);
+    resetChat();
+    assert.match((await ask("What is the cafeteria menu?")).textContent, /couldn[’']t find verified PRSSE information/i);
+
+    // Verify markdown link rendering creates real <a> element (no raw text/script injection)
+    resetChat();
+    const contactBubble = await ask("Contact details?");
+    const anchorChildren = [];
+    (function walkBubble(node) {
+        (node.children || []).forEach((child) => {
+            if (child.tagName === "A") anchorChildren.push(child);
+            walkBubble(child);
+        });
+    })(contactBubble);
+    assert.ok(anchorChildren.length >= 2, "Curated contact markdown links should render as <a> elements");
+    assert.equal(anchorChildren[0].href, "mailto:prsscienceexploratory@gmail.com");
+    assert.equal(anchorChildren[1].href, "http://www.prsscienceexploratory.in");
+
+    // Verify Try asking contains all 55 Exact Curated questions plus existing non-duplicate starter questions
+    const widgetTree = parseHtmlToNodeTree(sectionWidgetEl._innerHTML);
+    const suggestionsContainer = widgetTree.querySelector(".prsse-chat__suggestions-list");
+    assert.ok(suggestionsContainer, "Try asking suggestions container should exist");
+    const suggestionButtons = suggestionsContainer.querySelectorAll("button");
+    const buttonLabels = suggestionButtons.map((btn) => btn.textContent.trim());
+    assert.equal(new Set(buttonLabels.map((l) => l.toLowerCase())).size, buttonLabels.length, "Suggestion buttons must not contain duplicates");
+    assert.equal(buttonLabels.length, 64, "Should include all 55 curated questions + 9 unique starter questions");
+    engine.curatedQA.forEach((entry, idx) => {
+        assert.equal(buttonLabels[idx], entry.question, "Missing or out-of-order curated suggestion for " + entry.id);
+    });
+    assert.ok(buttonLabels.includes("What programmes are available for students?"));
+    assert.ok(buttonLabels.includes("What are PRSSE’s opening hours?"));
+
+    // Verify clicking/submitting every Exact Curated suggestion resolves sequentially without cross-turn leakage
+    resetChat();
+    for (const entry of engine.curatedQA) {
+        const replyBubble = await ask(entry.question);
+        if (entry.id === "Q24") {
+            assert.match(replyBubble.textContent, /7249811866/);
+            assert.match(replyBubble.textContent, /prsscienceexploratory@gmail\.com/);
+        } else {
+            const renderedParagraphs = (replyBubble.children || []).map((c) => c.textContent).join(" ");
+            assert.equal(
+                renderedParagraphs.replace(/\s+/g, " ").trim(),
+                entry.answer.replace(/\s+/g, " ").trim(),
+                "Curated suggestion click mismatch for " + entry.id + ": " + entry.question
+            );
+        }
+    }
+
+    // Verify Click to Register / Register Here in event chat answers link to their corresponding Google Forms
+    function collectLinks(node) {
+        const found = [];
+        (function walk(cur) {
+            (cur.children || []).forEach((child) => {
+                if (child.tagName === "A") found.push(child);
+                walk(child);
+            });
+        })(node);
+        return found;
+    }
+
+    const registrationQueries = [
+        ["SEELAB?", "Register Here", ["https://forms.gle/rRKuNcBMwsPsfGzp8"]],
+        ["Vigyan Jigyasa?", "Click to Register", ["https://forms.gle/1esbpf1uvDPYSbaS7"]],
+        ["Ganesha Idol Making?", "Click to Register", ["https://forms.gle/zCjYFB8mos4aRhjm9"]]
+    ];
+    for (const [query, expectedLabel, expectedUrls] of registrationQueries) {
+        resetChat();
+        const bubble = await ask(query);
+        const links = collectLinks(bubble);
+        const matched = links.find((a) => expectedUrls.includes(a.href));
+        assert.ok(matched, "Expected Google Form link " + expectedUrls.join(" or ") + " for query: " + query);
+        assert.equal(matched.textContent, expectedLabel);
+        assert.equal(matched.target, "_blank");
+        assert.equal(matched.rel, "noopener noreferrer");
+    }
+
+    for (const eventsQuery of ["Announcements?"]) {
+        resetChat();
+        const bubble = await ask(eventsQuery);
+        const links = collectLinks(bubble);
+        assert.ok(links.length >= 1, eventsQuery + " should render clickable Google Form registration links");
+        links.forEach((a) => {
+            assert.match(a.href, /^https:\/\/(?:forms\.gle|docs\.google\.com\/forms)\//);
+            assert.match(a.textContent, /^(?:Click to Register|Register Here)$/i);
+            assert.equal(a.target, "_blank");
+            assert.equal(a.rel, "noopener noreferrer");
+        });
+        // Every "Click to Register" / "Register Here" rendered in DOM must be an <a> element, not plain text
+        const renderedLines = (bubble.children || []).map((c) => c.textContent).join("\n");
+        const inlineCtaMatches = renderedLines.match(/\b(?:Click to Register|Register Here)\b/gi) || [];
+        assert.equal(links.length, inlineCtaMatches.length, "All register buttons in " + eventsQuery + " must be links");
+    }
+});
