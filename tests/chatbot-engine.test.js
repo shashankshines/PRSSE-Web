@@ -2176,4 +2176,149 @@ test("real 16-HTML-page browser E2E suite verifies custom keywords, contextual T
         const inlineCtaMatches = renderedLines.match(/\b(?:Click to Register|Register Here)\b/gi) || [];
         assert.equal(links.length, inlineCtaMatches.length, "All register buttons in " + eventsQuery + " must be links");
     }
+
+    assert.equal(statusEl.textContent, "Online · Ready to help");
+});
+
+test("status indicator stays healthy across clean URLs, file:// local preview, and offline HTTP errors", async () => {
+    const vm = require("node:vm");
+
+    async function runWidgetScenario({ href, scriptSrc, fetchImpl }) {
+        function createEl(tagName) {
+            const el = {
+                tagName: String(tagName).toUpperCase(),
+                children: [],
+                listeners: {},
+                className: "",
+                _textContent: "",
+                style: {},
+                hidden: false,
+                disabled: false,
+                value: "",
+                classList: { toggle: () => {}, add: () => {}, remove: () => {}, contains: () => false },
+                setAttribute: () => {},
+                getAttribute: () => null,
+                addEventListener: (ev, fn) => { el.listeners[ev] = el.listeners[ev] || []; el.listeners[ev].push(fn); },
+                appendChild: (c) => { el.children.push(c); return c; },
+                replaceChildren: () => { el.children = []; },
+                remove: () => {},
+                focus: () => {},
+                animate: () => ({ cancel: () => {}, onfinish: null }),
+                closest: () => null,
+                querySelectorAll: () => [],
+                querySelector: (sel) => {
+                    if (sel === ".prsse-chat__launcher") return createEl("button");
+                    if (sel === ".prsse-chat__panel") return createEl("div");
+                    if (sel === ".prsse-chat__close") return createEl("button");
+                    if (sel === ".prsse-chat__clear") return createEl("button");
+                    if (sel === ".prsse-chat__status") return statusEl;
+                    if (sel === ".prsse-chat__messages") return messagesEl;
+                    if (sel === ".prsse-chat__form") return formEl;
+                    if (sel === "#prsse-chat-input") return inputEl;
+                    if (sel === 'button[type="submit"]') return submitBtnEl;
+                    return null;
+                }
+            };
+            Object.defineProperty(el, "textContent", {
+                get: () => el._textContent + el.children.map((c) => c.textContent).join(""),
+                set: (v) => { el._textContent = String(v); el.children = []; }
+            });
+            return el;
+        }
+        const statusEl = createEl("div");
+        const messagesEl = createEl("div");
+        const formEl = createEl("form");
+        const inputEl = createEl("input");
+        const submitBtnEl = createEl("button");
+        const mainEl = htmlNode("main", {
+            children: [htmlNode("h1", { text: "Announcements" }), htmlNode("p", { text: "PRSSE updates and activities." })]
+        });
+        const parsedUrl = new URL(href);
+        const windowObj = {
+            location: {
+                href: parsedUrl.href,
+                pathname: parsedUrl.pathname,
+                origin: parsedUrl.origin,
+                protocol: parsedUrl.protocol
+            },
+            matchMedia: () => ({ matches: false }),
+            requestAnimationFrame: (fn) => { fn(); return 1; },
+            cancelAnimationFrame: () => {},
+            setTimeout: (fn) => { fn(); return 1; }
+        };
+        const documentObj = {
+            currentScript: { src: scriptSrc },
+            title: "Announcements",
+            head: createEl("head"),
+            body: createEl("body"),
+            createElement: (tag) => createEl(tag),
+            createTextNode: (txt) => ({ tagName: "#TEXT", textContent: String(txt), children: [] }),
+            querySelector: (sel) => (sel.includes("main") ? mainEl : null),
+            addEventListener: () => {}
+        };
+        const sandbox = {
+            window: windowObj,
+            document: documentObj,
+            URL: URL,
+            Promise: Promise,
+            Set: Set,
+            Map: Map,
+            Array: Array,
+            Object: Object,
+            Number: Number,
+            String: String,
+            Boolean: Boolean,
+            RegExp: RegExp,
+            Math: Math,
+            Date: Date,
+            Error: Error,
+            encodeURIComponent: encodeURIComponent,
+            console: console,
+            DOMParser: function () {
+                return { parseFromString: () => ({ body: mainEl, querySelector: () => mainEl }) };
+            },
+            fetch: fetchImpl
+        };
+        windowObj.window = windowObj;
+        vm.runInNewContext(chatbotSource, sandbox);
+        await new Promise((resolve) => setImmediate(resolve));
+        return { statusText: statusEl.textContent, formEl, inputEl, messagesEl };
+    }
+
+    // 1. file:// local preview avoids CORS fetch errors and stays Online · Ready to help
+    let fileFetchCalled = false;
+    const fileResult = await runWidgetScenario({
+        href: "file:///Users/demo/PRSSE-GIT/announcements.html",
+        scriptSrc: "file:///Users/demo/PRSSE-GIT/assets/js/chatbot.js",
+        fetchImpl: async () => {
+            fileFetchCalled = true;
+            throw new Error("CORS blocked on file://");
+        }
+    });
+    assert.equal(fileFetchCalled, false);
+    assert.equal(fileResult.statusText, "Online · Ready to help");
+
+    // 2. Clean extensionless URL fallback recovers from .html 404s
+    const cleanUrlResult = await runWidgetScenario({
+        href: "https://www.prsscienceexploratory.in/announcements",
+        scriptSrc: "https://www.prsscienceexploratory.in/assets/js/chatbot.js",
+        fetchImpl: async (urlStr) => {
+            if (urlStr.endsWith(".html")) {
+                return { ok: false, status: 404, text: async () => "" };
+            }
+            return { ok: true, status: 200, text: async () => "<html><body><main><h1>PRSSE</h1><p>Info</p></main></body></html>" };
+        }
+    });
+    assert.equal(cleanUrlResult.statusText, "Online · Ready to help");
+
+    // 3. Offline / all remote HTTP fetches failing falls back gracefully without alarming errors
+    const offlineResult = await runWidgetScenario({
+        href: "https://www.prsscienceexploratory.in/announcements.html",
+        scriptSrc: "https://www.prsscienceexploratory.in/assets/js/chatbot.js",
+        fetchImpl: async () => ({ ok: false, status: 503, text: async () => "" })
+    });
+    assert.equal(offlineResult.statusText, "Online · Using current page & curated Q&A");
+    offlineResult.inputEl.value = "What is PRSSE?";
+    await offlineResult.formEl.listeners.submit[0]({ preventDefault: () => {} });
+    assert.match(offlineResult.messagesEl.children[offlineResult.messagesEl.children.length - 1].children[0].textContent, /Prof\. Rajendra Singh Science Exploratory/);
 });

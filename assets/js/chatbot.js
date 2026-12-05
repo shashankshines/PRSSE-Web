@@ -3397,38 +3397,70 @@
         };
     }
 
+    function normalizeRoutePath(pathname) {
+        const lower = String(pathname || "").toLowerCase().replace(/\/+$/, "");
+        if (!lower || lower === "/index" || lower === "/index.html") {
+            return "/";
+        }
+        return lower.replace(/\.html$/i, "");
+    }
+
     function addCurrentPage() {
         const currentUrl = new URL(window.location.href);
         const title = document.title || currentUrl.pathname.split("/").pop();
-        indexDocument(document, currentUrl.href, title);
+        if (indexDocument(document, currentUrl.href, title)) {
+            indexedPages += 1;
+        }
     }
 
     addCurrentPage();
 
-    const indexPromise = Promise.allSettled(pages.map(function (page) {
-        const url = new URL(page, siteRoot);
-        if (url.pathname === window.location.pathname) {
-            return Promise.resolve(null);
-        }
+    const isFileProtocol = window.location && window.location.protocol === "file:";
+    const currentRoutePath = normalizeRoutePath(window.location.pathname);
 
-        return fetch(url.href, { credentials: "same-origin" }).then(function (response) {
-            if (!response.ok) {
+    function fetchPageHtml(page) {
+        const primaryUrl = new URL(page, siteRoot).href;
+        return fetch(primaryUrl, { credentials: "same-origin" }).then(function (response) {
+            if (response.ok) {
+                return response.text().then(function (html) {
+                    return { html: html, url: primaryUrl };
+                });
+            }
+            const cleanTarget = page === "index.html" ? "./" : page.replace(/\.html$/i, "");
+            const fallbackUrl = new URL(cleanTarget, siteRoot).href;
+            if (fallbackUrl === primaryUrl) {
                 throw new Error("Could not load " + page + " (" + response.status + ")");
             }
-            return response.text();
-        }).then(function (html) {
-            const parsed = new DOMParser().parseFromString(html, "text/html");
-            if (indexDocument(parsed, url.href, page)) {
-                indexedPages += 1;
-            } else {
-                throw new Error("No readable page content in " + page);
-            }
+            return fetch(fallbackUrl, { credentials: "same-origin" }).then(function (fallbackResponse) {
+                if (!fallbackResponse.ok) {
+                    throw new Error("Could not load " + page + " (" + fallbackResponse.status + ")");
+                }
+                return fallbackResponse.text().then(function (html) {
+                    return { html: html, url: fallbackUrl };
+                });
+            });
         });
-    })).then(function (results) {
-        failedPages = results.filter(function (result) {
-            return result.status === "rejected";
-        }).length;
-    });
+    }
+
+    const indexPromise = isFileProtocol
+        ? Promise.resolve()
+        : Promise.allSettled(pages.map(function (page) {
+            const url = new URL(page, siteRoot);
+            if (normalizeRoutePath(url.pathname) === currentRoutePath) {
+                return Promise.resolve(null);
+            }
+
+            return fetchPageHtml(page).then(function (result) {
+                const parsed = new DOMParser().parseFromString(result.html, "text/html");
+                if (indexDocument(parsed, result.url, page)) {
+                    indexedPages += 1;
+                }
+            });
+        })).then(function (results) {
+            failedPages = results.filter(function (result) {
+                return result.status === "rejected";
+            }).length;
+        });
 
     function getCurrentPageContext() {
         const url = new URL(window.location.href);
@@ -3857,8 +3889,9 @@
     }
 
     function updateStatus() {
-        if (failedPages > 0) {
-            status.textContent = "Online · Some PRSSE pages may be unavailable";
+        const allRemoteFailed = !isFileProtocol && failedPages > 0 && failedPages >= pages.length - 1;
+        if (allRemoteFailed) {
+            status.textContent = "Online · Using current page & curated Q&A";
         } else {
             status.textContent = "Online · Ready to help";
         }
