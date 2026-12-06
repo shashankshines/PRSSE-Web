@@ -618,7 +618,7 @@ test("production response path answers opening-hour variations without extras", 
         "When is PRSSE open?"
     ].forEach((question) => {
         const answer = productionResponse(question);
-        assert.match(answer.text, /^PRSSE is open Tuesday to Sunday, 10:00 AM–6:00 PM/);
+        assert.match(answer.text, /^PRSSE is open Tuesday to Saturday, 12:00 AM–8:00 PM, and Sunday, 8:00 AM–2:00 PM/);
         assert.doesNotMatch(answer.text, /72498|@|Shankar Nagar/);
     });
 });
@@ -1176,14 +1176,14 @@ test("curated Q&A handles short follow-ups with context and avoids rewriting", (
     assert.strictEqual(confused.answer.text, engine.curatedQA.find((e) => e.id === "Q1").answer);
     assert.doesNotMatch(confused.answer.text, /^Let me make that clearer/);
 
-    // School visit context resolves "Which grades?" to Q26, while standalone resolves to Q7
+    // Standalone grade queries resolve consistently to Q7; incomplete contextual grade/arrange follow-ups use school visit context
     const standaloneGrades = engine.answerWithPriority("Which classes can join?", {});
     assert.equal(standaloneGrades.curatedId, "Q7");
 
     const schoolVisit = engine.answerWithPriority("Can schools arrange a laboratory visit for their students?", {});
     assert.equal(schoolVisit.curatedId, "Q25");
-    const visitGrades = engine.answerWithPriority("Which grades?", schoolVisit.context);
-    assert.equal(visitGrades.curatedId, "Q26");
+    assert.equal(engine.answerWithPriority("Which grades?", schoolVisit.context).curatedId, "Q7");
+    assert.equal(engine.answerWithPriority("And which grades?", schoolVisit.context).curatedId, "Q26");
     const arrangeVisit = engine.answerWithPriority("How can we arrange it?", schoolVisit.context);
     assert.equal(arrangeVisit.curatedId, "Q27");
 
@@ -1203,7 +1203,7 @@ test("curated priority preserves website-derived knowledge as second priority an
     // Priority 2: Website-derived knowledge still handles non-curated queries cleanly
     const openingHours = engine.answerWithPriority("What are PRSSE’s opening hours?", {});
     assert.equal(openingHours.source, "website");
-    assert.match(openingHours.answer.text, /Tuesday to Sunday, 10:00 AM–6:00 PM/);
+    assert.match(openingHours.answer.text, /Tuesday to Saturday, 12:00 AM–8:00 PM, and Sunday, 8:00 AM–2:00 PM/);
 
     const examFee = engine.answerWithPriority("What is the fee for the Entrance Exam?", {});
     assert.equal(examFee.source, "website");
@@ -1249,7 +1249,9 @@ test("curated priority preserves website-derived knowledge as second priority an
     assert.match(ambiguousVague.answer.text, /What would you like me to explain/);
 
     const timings = engine.answerWithPriority("Timings?", {});
-    assert.equal(timings.questionState.state, "AMBIGUOUS");
+    assert.equal(timings.source, "curated");
+    assert.equal(timings.curatedId, "Q10");
+    assert.strictEqual(timings.answer.text, "The year-long Laboratory Training Programme generally involves a two-hour session every week. Other programmes may have different schedules, including monthly laboratory sessions or more intensive weekly sessions.");
 
     const gibberish = engine.answerWithPriority("canary", {});
     assert.equal(gibberish.questionState.state, "AMBIGUOUS");
@@ -1263,6 +1265,10 @@ test("curated priority preserves website-derived knowledge as second priority an
     const findAnswerStart = chatbotSource.indexOf("function findAnswer(query)");
     const findAnswerEnd = chatbotSource.indexOf("\n    addMessage(welcomeMessage", findAnswerStart);
     const findAnswerSource = chatbotSource.slice(findAnswerStart, findAnswerEnd);
+    assert.ok(
+        findAnswerSource.indexOf("chatbotEngine.matchCuratedQA(query, conversationContext)") <
+        findAnswerSource.indexOf("chatbotEngine.classifyQuestion(query, conversationContext)")
+    );
     assert.ok(
         findAnswerSource.indexOf("chatbotEngine.matchCuratedQA(query, conversationContext)") <
         findAnswerSource.indexOf("questionState.state === \"AMBIGUOUS\"")
@@ -1421,7 +1427,7 @@ test("browser chat widget renders curated exact answers, multi-line links, websi
 
     // 3. Priority 2 website policy still works in browser
     const hoursMsg = await askInBrowser("What are your visiting hours?");
-    assert.match(hoursMsg.children[0].textContent, /Tuesday to Sunday, 10:00 AM–6:00 PM/);
+    assert.match(hoursMsg.children[0].textContent, /Tuesday to Saturday, 12:00 AM–8:00 PM, and Sunday, 8:00 AM–2:00 PM/);
 
     const examFeeMsg = await askInBrowser("What is the fee for the Entrance Exam?");
     assert.match(examFeeMsg.children[0].textContent, /₹50/);
@@ -1487,7 +1493,7 @@ test("comprehensive custom keywords, short phrases, abbreviations, and spelling 
     assert.equal(engine.recognizeInformationAttribute("What are PRSSE’s opening hours?"), "OPENING_HOURS");
     const prsseHours = engine.answerWithPriority("What are PRSSE’s opening hours?", {});
     assert.equal(prsseHours.source, "website");
-    assert.match(prsseHours.answer.text, /Tuesday to Sunday, 10:00 AM–6:00 PM/);
+    assert.match(prsseHours.answer.text, /Tuesday to Saturday, 12:00 AM–8:00 PM, and Sunday, 8:00 AM–2:00 PM/);
 
     // "How can I register?" resolves via website registration
     const register = engine.answerWithPriority("How can I register?", {});
@@ -1500,12 +1506,13 @@ test("comprehensive custom keywords, short phrases, abbreviations, and spelling 
 });
 
 test("contextual follow-ups and topic switching work cleanly across curated and website knowledge", () => {
-    // 1. LTP -> Timing? / What about its timing? / Is it available for class 8? / How much does it cost? / And the syllabus?
+    // 1. LTP -> standalone Timing? stays Q10, while incomplete anaphoric follow-ups resolve LTP context
     const ltpIntro = engine.answerWithPriority("Tell me about the Laboratory Training Programme.", {});
     assert.equal(ltpIntro.context.programme, "Laboratory Training Programme");
 
-    const ltpTiming = engine.answerWithPriority("Timing?", ltpIntro.context);
-    assert.match(ltpTiming.answer.text, /35–40 sessions per year, with a two-hour session each week/);
+    const ltpStandaloneTiming = engine.answerWithPriority("Timing?", ltpIntro.context);
+    assert.equal(ltpStandaloneTiming.source, "curated");
+    assert.equal(ltpStandaloneTiming.curatedId, "Q10");
 
     const ltpItsTiming = engine.answerWithPriority("What about its timing?", ltpIntro.context);
     assert.match(ltpItsTiming.answer.text, /35–40 sessions per year, with a two-hour session each week/);
@@ -1531,7 +1538,7 @@ test("contextual follow-ups and topic switching work cleanly across curated and 
     assert.equal(raiseEligibility.source, "website");
     assert.match(raiseEligibility.answer.text, /Science and Mathematics teachers/i);
 
-    // 3. Exhibition / Event context -> When? / Timing?
+    // 3. Exhibition / Event context -> When? / What about its timing? (while standalone Timing? stays Q10)
     const eventContext = {
         lastTopic: {
             intent: "EVENTS",
@@ -1549,23 +1556,26 @@ test("contextual follow-ups and topic switching work cleanly across curated and 
     assert.match(whenEvent.answer.text, /October 18, 2026/);
     assert.match(whenEvent.answer.text, /10:00 AM to 4:00 PM/);
 
-    const timingEvent = engine.answerWithPriority("Timing?", eventContext);
-    assert.match(timingEvent.answer.text, /October 18, 2026/);
+    const timingEventFollowUp = engine.answerWithPriority("What about its timing?", eventContext);
+    assert.match(timingEventFollowUp.answer.text, /October 18, 2026/);
+    assert.equal(engine.answerWithPriority("Timing?", eventContext).curatedId, "Q10");
 
-    // 4. Similar keywords with different contexts (Entrance exam fee vs Programme fee; Event registration vs LTP admission)
+    // 4. Similar keywords with different contexts (standalone stays context-independent; anaphoric uses context)
     const examContext = { lastTopic: { title: "Entrance Exam", intent: "FEES" } };
-    const examFeeFollowUp = engine.answerWithPriority("Fees?", examContext);
+    assert.equal(engine.answerWithPriority("Fees?", examContext).curatedId, "Q21");
+    const examFeeFollowUp = engine.answerWithPriority("What about its fee?", examContext);
     assert.equal(examFeeFollowUp.source, "website");
     assert.match(examFeeFollowUp.answer.text, /₹50/);
 
     const fairContext = { lastTopic: { title: "Science Fair 2026", intent: "EVENTS" } };
-    assert.equal(engine.matchCuratedQA("Admission?", fairContext), null);
+    assert.equal(engine.matchCuratedQA("Admission?", fairContext).entry.id, "Q8");
+    assert.equal(engine.matchCuratedQA("How can I participate?", fairContext), null);
 
     // 5. Topic switching: LTP -> Location -> Visiting hours (no stale LTP leakage)
     const switchedToLocation = engine.answerWithPriority("Where is PRSSE located?", ltpIntro.context);
     assert.equal(switchedToLocation.curatedId, "Q23");
     const switchedToHours = engine.answerWithPriority("When can I visit?", switchedToLocation.context);
-    assert.match(switchedToHours.answer.text, /Tuesday to Sunday, 10:00 AM–6:00 PM/);
+    assert.match(switchedToHours.answer.text, /Tuesday to Saturday, 12:00 AM–8:00 PM, and Sunday, 8:00 AM–2:00 PM/);
 });
 
 test("browser sandbox resolves website-only single keywords, STEM, exhibition timing, and unknown fallback", async () => {
@@ -1730,18 +1740,24 @@ test("browser sandbox resolves website-only single keywords, STEM, exhibition ti
     const whenReply = await askInBrowser("When?");
     assert.match(whenReply, /December 20, 2026/);
 
-    // Topic switch clears exhibition context and answers PRSSE opening hours
+    // Topic switch clears exhibition context and answers PRSSE opening hours; standalone Timings? stays context-independent Q10
     const hoursReply = await askInBrowser("What are PRSSE’s opening hours?");
-    assert.match(hoursReply, /Tuesday to Sunday, 10:00 AM–6:00 PM/);
-    assert.match(await askInBrowser("Timings?"), /Tuesday to Sunday, 10:00 AM–6:00 PM/);
+    assert.match(hoursReply, /Tuesday to Saturday, 12:00 AM–8:00 PM, and Sunday, 8:00 AM–2:00 PM/);
+    assert.strictEqual(
+        await askInBrowser("Timings?"),
+        "The year-long Laboratory Training Programme generally involves a two-hour session every week. Other programmes may have different schedules, including monthly laboratory sessions or more intensive weekly sessions."
+    );
 
-    // Reset conversation, then verify genuinely unknown keyword & ambiguous standalone keyword
+    // Reset conversation, then verify genuinely unknown keyword & fresh-chat curated timing answer
     clearBtnEl.listeners.click[0]();
     const unknownReply = await askInBrowser("canary");
     assert.match(unknownReply, /What would you like me to explain/);
 
-    const ambiguousTiming = await askInBrowser("Timings?");
-    assert.match(ambiguousTiming, /visitor opening hours or a student programme’s session schedule/);
+    const curatedTimingReply = await askInBrowser("Timings?");
+    assert.strictEqual(
+        curatedTimingReply,
+        "The year-long Laboratory Training Programme generally involves a two-hour session every week. Other programmes may have different schedules, including monthly laboratory sessions or more intensive weekly sessions."
+    );
 });
 
 test("real 16-HTML-page browser E2E suite verifies custom keywords, contextual Timing?, topic switching, and curated Priority 1", async () => {
@@ -2017,9 +2033,17 @@ test("real 16-HTML-page browser E2E suite verifies custom keywords, contextual T
 
     // A. Standalone single custom keywords across real site & curated Q&A
     resetChat();
-    assert.match((await ask("Timing?")).textContent, /visitor opening hours or a student programme’s session schedule/);
+    assert.strictEqual((await ask("Timing?")).textContent, "The year-long Laboratory Training Programme generally involves a two-hour session every week. Other programmes may have different schedules, including monthly laboratory sessions or more intensive weekly sessions.");
     resetChat();
-    assert.match((await ask("Timings?")).textContent, /visitor opening hours or a student programme’s session schedule/);
+    assert.strictEqual((await ask("Timings?")).textContent, "The year-long Laboratory Training Programme generally involves a two-hour session every week. Other programmes may have different schedules, including monthly laboratory sessions or more intensive weekly sessions.");
+    resetChat();
+    assert.strictEqual((await ask("What is the timing?")).textContent, "The year-long Laboratory Training Programme generally involves a two-hour session every week. Other programmes may have different schedules, including monthly laboratory sessions or more intensive weekly sessions.");
+    resetChat();
+    assert.strictEqual((await ask("What are the timings?")).textContent, "The year-long Laboratory Training Programme generally involves a two-hour session every week. Other programmes may have different schedules, including monthly laboratory sessions or more intensive weekly sessions.");
+    resetChat();
+    assert.strictEqual((await ask("What are the operating hours?")).textContent, "PRSSE is open Tuesday to Saturday, 12:00 AM–8:00 PM, and Sunday, 8:00 AM–2:00 PM.");
+    resetChat();
+    assert.match((await ask("What time does the cafeteria open?")).textContent, /couldn[’']t find verified PRSSE information|doesn[’']t specify cafeteria arrangements/i);
     assert.match((await ask("Courses?")).textContent, /Physics, Chemistry, Biology.*various programmes and activities/i);
     assert.match((await ask("LTP?")).textContent, /Laboratory Training Programme/i);
     assert.match((await ask("LEP?")).textContent, /Laboratory Exposure Programme/i);
@@ -2035,16 +2059,16 @@ test("real 16-HTML-page browser E2E suite verifies custom keywords, contextual T
     assert.match((await ask("Facilities?")).textContent, /Physics, Chemistry, Biology, Mathematics|laboratory/i);
     assert.match((await ask("Transport?")).textContent, /parents must arrange transport/i);
 
-    // B. Contextual conversations (resolved directly without asking clarifying Timing?)
+    // B. Contextual conversations (incomplete follow-ups resolve via context; standalone questions stay context-independent)
     resetChat();
     assert.match((await ask("Tell me about the Laboratory Training Programme.")).textContent, /Laboratory Training Programme/i);
-    assert.match((await ask("Timing?")).textContent, /two-hour session each week|weekday|1 hour 45 minutes|Sunday|10:00 AM/i);
-    assert.match((await ask("Fees?")).textContent, /Fees vary as per the program|free|cost/i);
+    assert.match((await ask("What about its timing?")).textContent, /two-hour session each week|weekday|1 hour 45 minutes|Sunday|10:00 AM/i);
+    assert.match((await ask("How much does it cost?")).textContent, /Fees vary as per the program|free|cost/i);
     assert.match((await ask("Which classes?")).textContent, /Grades?\s*6.*9|Grades?\s*6\s*[–-]\s*9/i);
 
     resetChat();
     assert.match((await ask("Tell me about Bose Explorer.")).textContent, /Bose Explorer/i);
-    assert.match((await ask("Timing?")).textContent, /Grade 8|Bose Explorer|4:30 PM/i);
+    assert.match((await ask("What about its timing?")).textContent, /Grade 8|Bose Explorer|4:30 PM/i);
 
     resetChat();
     assert.match((await ask("What is RAISE?")).textContent, /RAISE|Teacher Development/i);
@@ -2053,15 +2077,15 @@ test("real 16-HTML-page browser E2E suite verifies custom keywords, contextual T
 
     resetChat();
     assert.match((await ask("What happens in the lab?")).textContent, /hands-on|experiments|Physics|Chemistry|Biology/i);
-    assert.match((await ask("Timing?")).textContent, /two-hour session each week|weekday|1 hour 45 minutes|Sunday/i);
+    assert.strictEqual((await ask("Timing?")).textContent, "The year-long Laboratory Training Programme generally involves a two-hour session every week. Other programmes may have different schedules, including monthly laboratory sessions or more intensive weekly sessions.");
 
     resetChat();
     assert.match((await ask("Where is PRSSE located?")).textContent, /Gandhi Sagar|Nagpur/i);
-    assert.match((await ask("Timing?")).textContent, /Tuesday to Sunday, 10:00 AM–6:00 PM/);
+    assert.match((await ask("When can I visit?")).textContent, /Tuesday to Saturday, 12:00 AM–8:00 PM, and Sunday, 8:00 AM–2:00 PM/);
 
     resetChat();
     assert.match((await ask("Tell me about Summer Camp.")).textContent, /Summer Camp/i);
-    assert.match((await ask("Timing?")).textContent, /2:00 PM\s*[-–]\s*5:00 PM|9th June/i);
+    assert.match((await ask("When?")).textContent, /June 7, 2026|2:00 PM\s*[-–]\s*5:00 PM|9th June/i);
 
     // C. Topic switching clears stale programme/event/location context
     resetChat();
@@ -2069,13 +2093,13 @@ test("real 16-HTML-page browser E2E suite verifies custom keywords, contextual T
     await ask("How do I apply for admission?");
     assert.match((await ask("Tell me about the Science Fair.")).textContent, /Science Fair 2026/i);
     assert.match((await ask("When?")).textContent, /May 15 to June 30, 2026|May 1, 2026/);
-    assert.match((await ask("Timing?")).textContent, /May 15 to June 30, 2026|June 2026|10:00 AM–6:00 PM/);
+    assert.match((await ask("What about its timing?")).textContent, /May 15 to June 30, 2026|June 2026/);
     assert.match((await ask("Where?")).textContent, /Gandhi Sagar|Nagpur/);
 
     resetChat();
     await ask("What is RAISE?");
     await ask("Tell me about LTP.");
-    assert.match((await ask("Timing?")).textContent, /two-hour session each week|weekday|1 hour 45 minutes|Sunday/i);
+    assert.match((await ask("What about its timing?")).textContent, /two-hour session each week|weekday|1 hour 45 minutes|Sunday/i);
 
     // D. Negative / ambiguity / safe rendering checks
     resetChat();
@@ -2191,6 +2215,114 @@ test("real 16-HTML-page browser E2E suite verifies custom keywords, contextual T
     assert.equal(instaLink.textContent, "https://www.instagram.com/prs_science_exploratory/?hl=en");
     assert.equal(instaLink.target, "_blank");
     assert.equal(instaLink.rel, "noopener noreferrer");
+
+    // Verify context-independence & specificity across the real 16-page HTML browser widget
+    const e2eStandaloneQueries = [
+        ["Timing?", (text) => assert.strictEqual(text, "The year-long Laboratory Training Programme generally involves a two-hour session every week. Other programmes may have different schedules, including monthly laboratory sessions or more intensive weekly sessions.")],
+        ["Fees?", (text) => assert.strictEqual(text, "Fees vary as per the program, kindly check details of each program.")],
+        ["Admission?", (text) => assert.strictEqual(text, "Admission is through a merit-based entrance examination. Students should check the current admission notification for eligible grades, examination date, syllabus and registration procedure.")],
+        ["Which classes?", (text) => assert.strictEqual(text, "PRSSE offers programmes for students from middle school to high school. The year-long Laboratory Training Programme is designed for Grades 6–9, while other programmes and camps cater to different grades. Eligibility depends on the programme. Please confirm current eligibility before publishing.")],
+        ["Admission dates?", (text) => assert.strictEqual(text, "June 2026 - March 2027")],
+        ["LTP?", (text) => assert.match(text, /The Laboratory Training Programme (?:gives students hands-on experience|is for students entering Grades 6)/i)],
+        ["LEP?", (text) => assert.match(text, /The Laboratory Exposure Programme (?:provides extended|is for grades 6 to 8)/i)],
+        ["RAISE?", (text) => assert.strictEqual(text, "RAISE is a teacher development initiative that promotes innovative, hands-on and inquiry-driven approaches to teaching Science and Mathematics. It helps teachers design engaging learning experiences and apply experiential learning strategies in their classrooms.")],
+        ["STEM?", (text) => assert.match(text, /STEM/i)],
+        ["SEELAB?", (text) => assert.match(text, /SEELAB/i)],
+        ["Scholarship?", (text) => assert.strictEqual(text, "Yes")],
+        ["Opening hours?", (text) => assert.strictEqual(text, "PRSSE is open Tuesday to Saturday, 12:00 AM–8:00 PM, and Sunday, 8:00 AM–2:00 PM.")],
+        ["Science subjects?", (text) => assert.strictEqual(text, "Students can explore Physics, Chemistry, Biology, Astronomy, Mathematics, Electronics, Technology and Design Thinking through various programmes and activities.")],
+        ["Science Fair?", (text) => assert.match(text, /Science Fair 2026/i)],
+        ["What happens in the laboratory?", (text) => assert.match(text, /lab programmes are designed for students to learn by doing|perform experiments/i)]
+    ];
+    const renderedText = (bubble) => ((bubble.children || []).map((c) => c.textContent).join(" ") || bubble.textContent)
+        .replace(/\s+/g, " ")
+        .trim();
+
+    const baselineRendered = new Map();
+    for (const [query, validator] of e2eStandaloneQueries) {
+        resetChat();
+        const text = renderedText(await ask(query));
+        validator(text);
+        baselineRendered.set(query, text);
+    }
+    for (const seedPrompt of [
+        "Tell me about the Laboratory Training Programme.",
+        "What is RAISE?",
+        "Tell me about the Science Fair.",
+        "What are PRSSE’s opening hours?",
+        "Where is PRSSE located?"
+    ]) {
+        for (const [query] of e2eStandaloneQueries) {
+            resetChat();
+            await ask(seedPrompt);
+            const afterSeedText = renderedText(await ask(query));
+            assert.strictEqual(
+                afterSeedText,
+                baselineRendered.get(query),
+                `Real-HTML E2E drift for "${query}" after "${seedPrompt}"`
+            );
+        }
+    }
+
+    // Verify Specificity Pairs remain completely distinct in real 16-page HTML E2E
+    resetChat();
+    assert.notEqual(
+        renderedText(await ask("Timing?")),
+        renderedText(await ask("What are the LTP timings?"))
+    );
+    resetChat();
+    const genericFeeText = renderedText(await ask("Fees?"));
+    resetChat();
+    const raiseFeeText = renderedText(await ask("What is the RAISE programme fee?"));
+    assert.strictEqual(genericFeeText, "Fees vary as per the program, kindly check details of each program.");
+    assert.match(raiseFeeText, /RAISE Teacher Development.*not confirmed/i);
+    assert.notEqual(genericFeeText, raiseFeeText);
+
+    resetChat();
+    const genericAdmissionText = renderedText(await ask("Admission?"));
+    resetChat();
+    const eventRegText = renderedText(await ask("How do I register for an event?"));
+    assert.match(eventRegText, /Announcements page/i);
+    assert.notEqual(genericAdmissionText, eventRegText);
+
+    resetChat();
+    assert.notEqual(
+        renderedText(await ask("Opening hours?")),
+        renderedText(await ask("What happens in the laboratory?"))
+    );
+    resetChat();
+    assert.notEqual(
+        renderedText(await ask("Science Fair?")),
+        renderedText(await ask("Science subjects?"))
+    );
+    resetChat();
+    assert.match(renderedText(await ask("Which grades for school visit?")), /Grades 5–10/);
+    resetChat();
+    assert.match(renderedText(await ask("Syllabus experiments for school?")), /complement school learning/i);
+
+    // Verify controlled spelling variants and natural variations in real 16-page HTML E2E
+    const e2eVariations = [
+        ["syllabous?", "Q44"],
+        ["scholarshp?", "Q53"],
+        ["certifcate?", "Q12"],
+        ["computition?", "Q11"],
+        ["exhibitoin?", "Q36"],
+        ["collaborat?", "Q52"],
+        ["waitlist?", "Q56-A"],
+        ["LTP vs LEP?", "Q17"],
+        ["Only for toppers?", "Q4"],
+        ["Not decided career?", "Q6"],
+        ["LTP admission?", "Q8"],
+        ["Middle year admission?", "Q9"],
+        ["Teaching methodology?", "Q33"],
+        ["Infrastructure?", "Q34"],
+        ["Chemicals safety?", "Q48"]
+    ];
+    for (const [query, expectedId] of e2eVariations) {
+        resetChat();
+        const expectedAnswer = engine.curatedQA.find((e) => e.id === expectedId).answer.replace(/\s+/g, " ").trim();
+        assert.strictEqual(renderedText(await ask(query)), expectedAnswer, `Real-HTML E2E variation mismatch for "${query}"`);
+    }
 });
 
 test("status indicator stays healthy across clean URLs, file:// local preview, and offline HTTP errors", async () => {
@@ -2334,4 +2466,252 @@ test("status indicator stays healthy across clean URLs, file:// local preview, a
     offlineResult.inputEl.value = "What is PRSSE?";
     await offlineResult.formEl.listeners.submit[0]({ preventDefault: () => {} });
     assert.match(offlineResult.messagesEl.children[offlineResult.messagesEl.children.length - 1].children[0].textContent, /Prof\. Rajendra Singh Science Exploratory/);
+});
+
+test("curated timing priority resolves generic timing queries in fresh chats while preserving context and visitor hours", async () => {
+    const exactQ10Answer = "The year-long Laboratory Training Programme generally involves a two-hour session every week. Other programmes may have different schedules, including monthly laboratory sessions or more intensive weekly sessions.";
+
+    // 1. Fresh-chat generic timing questions return exact approved curated Q10 verbatim
+    for (const genericTimingQuery of [
+        "What is the timing?",
+        "Timing?",
+        "What are the timings?",
+        "Timings?",
+        "What are the class timings?",
+        "Session timings?",
+        "How much time will I need to spend at PRSSE?"
+    ]) {
+        const res = engine.answerWithPriority(genericTimingQuery, {});
+        assert.equal(res.source, "curated", genericTimingQuery);
+        assert.equal(res.curatedId, "Q10", genericTimingQuery);
+        assert.strictEqual(res.answer.text, exactQ10Answer, genericTimingQuery);
+    }
+
+    // 2. Fresh-chat curated admission schedule stays exact Q43
+    const admissionSchedule = engine.answerWithPriority("What is the admission schedule?", {});
+    assert.equal(admissionSchedule.source, "curated");
+    assert.equal(admissionSchedule.curatedId, "Q43");
+    assert.strictEqual(admissionSchedule.answer.text, "June 2026 - March 2027");
+
+    // 3. Standalone "Timing?" remains context-independent (Q10), while anaphoric "What about its timing?" resolves LTP's schedule
+    const ltpIntro = engine.answerWithPriority("Tell me about LTP.", {});
+    assert.strictEqual(engine.answerWithPriority("Timing?", ltpIntro.context).answer.text, exactQ10Answer);
+    const ltpTiming = engine.answerWithPriority("What about its timing?", ltpIntro.context);
+    assert.equal(ltpTiming.source, "website");
+    assert.strictEqual(
+        ltpTiming.answer.text,
+        "The Laboratory Training Programme has 35–40 sessions per year, with a two-hour session each week."
+    );
+
+    // 4. Anaphoric "When?" and "What about its timing?" after discussing an event resolve event dates/timings, while standalone "Timing?" stays Q10
+    const eventContext = {
+        lastTopic: {
+            title: "Annual Science Exhibition",
+            intent: "EVENTS",
+            sources: [{ title: "Events", url: "events.html" }]
+        },
+        lastEvidence: [{
+            heading: "Annual Science Exhibition",
+            kind: "event",
+            text: "The Annual Science Exhibition will be held on December 20, 2026 from 11:00 AM to 5:00 PM.",
+            dates: ["December 20, 2026"]
+        }]
+    };
+    assert.strictEqual(engine.answerWithPriority("Timing?", eventContext).answer.text, exactQ10Answer);
+    const eventTiming = engine.answerWithPriority("What about its timing?", eventContext);
+    assert.equal(eventTiming.source, "website");
+    assert.strictEqual(
+        eventTiming.answer.text,
+        "For Annual Science Exhibition, the published details list: December 20, 2026, 11:00 AM to 5:00 PM."
+    );
+
+    // 5. Visitor opening-hours questions resolve to visitor opening hours without confusing with programme schedules
+    for (const hoursQuery of [
+        "What are the operating hours?",
+        "What are PRSSE’s opening hours?",
+        "Opening hours?",
+        "Operating hours?",
+        "Visiting hours?",
+        "Visitor timings?",
+        "Centre timings?",
+        "When is PRSSE open?"
+    ]) {
+        const hoursRes = engine.answerWithPriority(hoursQuery, {});
+        assert.equal(hoursRes.source, "website", hoursQuery);
+        assert.strictEqual(hoursRes.answer.text, "PRSSE is open Tuesday to Saturday, 12:00 AM–8:00 PM, and Sunday, 8:00 AM–2:00 PM.", hoursQuery);
+    }
+
+    // 6. Genuinely ambiguous start-date / unanchored session queries retain safe clarification
+    const unanchoredStart = engine.answerWithPriority("When does it start?", {});
+    assert.equal(unanchoredStart.source, "website");
+    assert.equal(unanchoredStart.questionState.state, "AMBIGUOUS");
+    assert.strictEqual(
+        unanchoredStart.answer.text,
+        "Which programme or event are you asking about? Start dates vary, and I want to check the right notice."
+    );
+
+    const unanchoredSessions = engine.answerWithPriority("What time do sessions run?", {});
+    assert.equal(unanchoredSessions.source, "website");
+    assert.equal(unanchoredSessions.questionState.state, "AMBIGUOUS");
+    assert.strictEqual(
+        unanchoredSessions.answer.text,
+        "Which programme’s session schedule would you like? PRSSE’s Laboratory Training and Laboratory Exposure programmes have different schedules."
+    );
+
+    // 7. Unrelated questions containing "time" never get hijacked by Q10 or visitor hours
+    for (const unrelatedQuery of [
+        "Once upon a time?",
+        "How much time does the moon take?",
+        "Is this a good time?",
+        "Full time work at PRSSE?",
+        "What time does the cafeteria open?"
+    ]) {
+        const unrelatedRes = engine.answerWithPriority(unrelatedQuery, {});
+        assert.notEqual(unrelatedRes.curatedId, "Q10", unrelatedQuery);
+        if (unrelatedRes.answer) {
+            assert.notEqual(unrelatedRes.answer.text, exactQ10Answer, unrelatedQuery);
+            assert.notEqual(unrelatedRes.answer.text, "PRSSE is open Tuesday to Saturday, 12:00 AM–8:00 PM, and Sunday, 8:00 AM–2:00 PM.", unrelatedQuery);
+        }
+    }
+});
+
+test("data-driven regression suite covers all 55 curated Q&A entries across variations, keywords, and contexts", () => {
+    const curatedMatrix = [
+        { id: "Q1", variation: "Tell me about PRSSE", shortPhrase: "Prof. Rajendra Singh Science Exploratory?" },
+        { id: "Q2", variation: "How does PRSSE compare with school?", shortPhrase: "School vs PRSSE" },
+        { id: "Q3", variation: "What subjects are taught at PRSSE?", shortPhrase: "Science subjects?" },
+        { id: "Q4", variation: "Is PRSSE only for toppers?", shortPhrase: "Only for toppers?" },
+        { id: "Q5", variation: "Will students perform experiments themselves?", shortPhrase: "Hands-on experiments?" },
+        { id: "Q6", variation: "Must I become a scientist to join PRSSE?", shortPhrase: "Unsure about science career?" },
+        { id: "Q7", variation: "Which grades can join PRSSE programmes?", shortPhrase: "Eligible classes?" },
+        { id: "Q8", variation: "How do I get admission to LTP?", shortPhrase: "LTP admission?" },
+        { id: "Q9", variation: "Can we join during the academic year?", shortPhrase: "Middle year admission?" },
+        { id: "Q10", variation: "What are the class timings?", shortPhrase: "Session schedule?" },
+        { id: "Q11", variation: "Do you prepare students for science olympiads?", shortPhrase: "Science competitions?" },
+        { id: "Q12", variation: "Do students get certificates after completing a programme?", shortPhrase: "Certificate?" },
+        { id: "Q13", variation: "Can we tour PRSSE prior to admission?", shortPhrase: "Pre-admission visit?" },
+        { id: "Q14", variation: "How will it benefit students?", shortPhrase: "Student benefits?" },
+        { id: "Q15", variation: "Will PRSSE clash with regular school studies?", shortPhrase: "Clash with school?" },
+        { id: "Q16", variation: "Is PRSSE helpful for students with other career interests?", shortPhrase: "Non-science students?" },
+        { id: "Q17", variation: "How is LTP different from LEP?", shortPhrase: "LTP vs LEP?" },
+        { id: "Q18", variation: "Do trainers help students during lab activities?", shortPhrase: "Mentoring in lab?" },
+        { id: "Q19", variation: "Will my child get personal attention?", shortPhrase: "Personal attention?" },
+        { id: "Q20", variation: "Which programme is right for my child's readiness?", shortPhrase: "Programme readiness?" },
+        { id: "Q21", variation: "What is the cost of PRSSE programmes?", shortPhrase: "Fees?" },
+        { id: "Q22", variation: "Are there any extra charges besides the fee?", shortPhrase: "Hidden charges?" },
+        { id: "Q23", variation: "What is the address of PRSSE?", shortPhrase: "Location?" },
+        { id: "Q24", variation: "How can I contact the PRSSE team?", shortPhrase: "WhatsApp?" },
+        { id: "Q25", variation: "Can our school book a one-day lab visit?", shortPhrase: "School laboratory visit?" },
+        { id: "Q26", variation: "Which grades for school visit?", shortPhrase: "School visit grades?" },
+        { id: "Q27", variation: "How can we coordinate a school visit?", shortPhrase: "Arrange school visit?" },
+        { id: "Q28", variation: "Can students perform curriculum experiments during a visit?", shortPhrase: "Syllabus experiments for school?" },
+        { id: "Q29", variation: "Do you offer development programmes for teachers?", shortPhrase: "Teacher training?" },
+        { id: "Q30", variation: "Can PRSSE organise a tailored workshop for our school?", shortPhrase: "Tailored school workshop?" },
+        { id: "Q31", variation: "Tell me about the RAISE teacher initiative", shortPhrase: "RAISE?" },
+        { id: "Q32", variation: "Can other subject teachers join PRSSE programmes?", shortPhrase: "Non-science teachers?" },
+        { id: "Q33", variation: "Why is PRSSE's learning methodology unique?", shortPhrase: "Teaching methodology?" },
+        { id: "Q34", variation: "What lab facilities and resources do you have?", shortPhrase: "Infrastructure?" },
+        { id: "Q35", variation: "Do students get to meet scientists and experts?", shortPhrase: "Expert talks?" },
+        { id: "Q36", variation: "Are there activities apart from regular lab sessions?", shortPhrase: "Outside regular lab activities?" },
+        { id: "Q37", variation: "Do you conduct family or citizen science activities for parents?", shortPhrase: "Parents participate?" },
+        { id: "Q38", variation: "How can I keep updated on upcoming PRSSE events?", shortPhrase: "Instagram?" },
+        { id: "Q39", variation: "I'm new to PRSSE, where do I start?", shortPhrase: "Get started?" },
+        { id: "Q40", variation: "What if I have an unanswered question not on the website?", shortPhrase: "Ask unlisted question?" },
+        { id: "Q41", variation: "Can I share PRSSE programmes with my friends or school?", shortPhrase: "Refer to school or friends?" },
+        { id: "Q42", variation: "How can we experience PRSSE's learning environment firsthand?", shortPhrase: "Experience PRSSE firsthand?" },
+        { id: "Q43", variation: "When does admission open?", shortPhrase: "Admission dates?" },
+        { id: "Q44", variation: "What is the syllabus and pattern for the entrance test?", shortPhrase: "Entrance syllabus?" },
+        { id: "Q45", variation: "What payment options are available for current programme fees?", shortPhrase: "Payment options?" },
+        { id: "Q47", variation: "What if a student is absent from a lab session?", shortPhrase: "Missed class?" },
+        { id: "Q48", variation: "What supervision and lab safety rules do you follow?", shortPhrase: "Chemicals safety?" },
+        { id: "Q49", variation: "Is bus or van transport provided by PRSSE?", shortPhrase: "Transport?" },
+        { id: "Q50", variation: "How can a student rejoin after finishing one programme?", shortPhrase: "Continue after completing programme?" },
+        { id: "Q51", variation: "Can outstation students outside Nagpur attend?", shortPhrase: "Outside Nagpur?" },
+        { id: "Q52", variation: "How can a school partner with PRSSE?", shortPhrase: "Collaborate?" },
+        { id: "Q53", variation: "Does PRSSE offer fee concessions or scholarships?", shortPhrase: "Scholarship?" },
+        { id: "Q54", variation: "What is the student selection criteria and interview process?", shortPhrase: "Selection criteria?" },
+        { id: "Q56-A", variation: "Is there a waitlist if batch seats are full?", shortPhrase: "Waitlist?" },
+        { id: "Q56-B", variation: "Where can visitors check latest admission notices and forms?", shortPhrase: "Admission notices?" }
+    ];
+
+    assert.equal(curatedMatrix.length, engine.curatedQA.length);
+    const byId = new Map(engine.curatedQA.map((entry) => [entry.id, entry]));
+
+    const contexts = {
+        fresh: {},
+        unrelated: {
+            lastTopic: { title: "PRSSE location", intent: "LOCATION" },
+            lastPrimaryIntent: "LOCATION",
+            lastPrimaryFact: "LOCATION"
+        },
+        programmeLTP: engine.answerWithPriority("Tell me about LTP.", {}).context,
+        programmeRAISE: engine.answerWithPriority("What is RAISE?", {}).context,
+        eventScienceFair: {
+            lastTopic: { title: "Science Fair 2026 - Call for Entries", intent: "EVENTS" },
+            lastEvidence: [{ heading: "Science Fair 2026", kind: "event", text: "May 15 to June 30, 2026" }]
+        },
+        visitorHours: engine.answerWithPriority("What are PRSSE opening hours?", {}).context
+    };
+
+    curatedMatrix.forEach(({ id, variation, shortPhrase }) => {
+        const expected = byId.get(id);
+        assert.ok(expected, "Missing curated record for " + id);
+
+        for (const [ctxName, ctx] of Object.entries(contexts)) {
+            for (const [label, query] of [
+                ["canonical", expected.question],
+                ["variation", variation],
+                ["shortPhrase", shortPhrase]
+            ]) {
+                const res = engine.answerWithPriority(query, ctx);
+                assert.equal(res.source, "curated", `${id} [${label}] (${ctxName}): "${query}" returned ${res.source}`);
+                assert.equal(res.curatedId, id, `${id} [${label}] (${ctxName}): "${query}" mapped to ${res.curatedId}`);
+                assert.strictEqual(res.answer.text, expected.answer, `${id} [${label}] (${ctxName}) answer text mismatch`);
+            }
+        }
+    });
+});
+
+test("global 5-tier priority preserves specificity, false-positive safety, and Priority 3 context follow-ups", () => {
+    // Priority 2 specific queries override generic curated matches without false overlap
+    assert.equal(engine.matchCuratedQA("What is the RAISE programme fee?", {}), null);
+    const raiseFee = engine.answerWithPriority("What is the RAISE programme fee?", {});
+    assert.equal(raiseFee.source, "website");
+    assert.match(raiseFee.answer.text, /RAISE Teacher Development.*not confirmed/i);
+
+    const raiseEligibility = engine.answerWithPriority("Who can attend RAISE?", {});
+    assert.equal(raiseEligibility.source, "website");
+    assert.match(raiseEligibility.answer.text, /Science and Mathematics teachers/i);
+
+    const ltpTimings = engine.answerWithPriority("What are the LTP timings?", {});
+    assert.equal(ltpTimings.source, "website");
+    assert.strictEqual(ltpTimings.answer.text, "The Laboratory Training Programme has 35–40 sessions per year, with a two-hour session each week.");
+
+    const eventReg = engine.answerWithPriority("How do I register for an event?", {});
+    assert.equal(eventReg.source, "website");
+    assert.match(eventReg.answer.text, /Announcements page/i);
+
+    // Contextual Priority 3 incomplete follow-ups enrich active conversation context cleanly
+    const ltpCtx = engine.answerWithPriority("Tell me about LTP.", {}).context;
+    assert.match(engine.answerWithPriority("What about its timing?", ltpCtx).answer.text, /35–40 sessions per year/);
+    assert.equal(engine.answerWithPriority("And the syllabus?", ltpCtx).curatedId, "Q44");
+
+    const raiseCtx = engine.answerWithPriority("What is RAISE?", {}).context;
+    assert.match(engine.answerWithPriority("Who can attend?", raiseCtx).answer.text, /Science and Mathematics teachers/i);
+
+    const examCtx = { lastTopic: { title: "Entrance Exam", intent: "FEES" } };
+    assert.match(engine.answerWithPriority("What about its fee?", examCtx).answer.text, /₹50/);
+    assert.equal(engine.answerWithPriority("Fees?", examCtx).curatedId, "Q21");
+
+    // False-positive & over-broad keyword prevention
+    for (const ambiguousOrUnsupported of [
+        "Once upon a time?",
+        "What is it all about?",
+        "Science?",
+        "canary",
+        "What time does the cafeteria open?"
+    ]) {
+        const res = engine.answerWithPriority(ambiguousOrUnsupported, {});
+        assert.notEqual(res.source, "curated", `False curated match for "${ambiguousOrUnsupported}"`);
+    }
 });

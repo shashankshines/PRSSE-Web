@@ -49,9 +49,19 @@
             "scholarship", "scholarships", "certificate", "certificates", "transport",
             "curriculum", "competition", "competitions", "olympiad", "olympiads",
             "exhibition", "exhibitions", "supervision", "workshop", "workshops",
-            "experiment", "experiments", "collaborate", "concession", "concessions"
+            "experiment", "experiments", "collaborate", "collaboration", "concession", "concessions",
+            "scientific", "scientist", "scientists", "demonstration", "demonstrations",
+            "practical", "practicals", "supervise", "supervised", "spardha", "bhabha",
+            "ramanujan", "balvaidnyanik", "instagram", "whatsapp", "attendance",
+            "performance", "transportation", "customised", "customized", "tailored",
+            "interdisciplinary", "chemistry", "physics", "biology", "astronomy",
+            "electronics", "partnership", "notifications", "methodology", "mentoring",
+            "guidance", "individual", "outstation", "chemicals", "instruments", "aprons",
+            "recommendation", "recommend", "interfere", "admission", "admissions",
+            "schedule", "schedules", "pedagogy", "timings", "unanswered"
         ])
     ));
+    const querySpellingTermSet = new Set(querySpellingTerms);
     const programmeAliases = [
         { name: "Laboratory Training Programme", aliases: ["ltp", "laboratory training", "lab training", "laboratory programme", "lab programme", "year-long laboratory training"] },
         { name: "Laboratory Exposure Programme", aliases: ["lep", "laboratory exposure", "lab exposure", "monthly lab exposure"] },
@@ -76,6 +86,14 @@
             }
             edits += 1;
             if (edits > 1) return false;
+            if (left.length === right.length &&
+                leftIndex + 1 < left.length &&
+                left[leftIndex] === right[leftIndex + 1] &&
+                left[leftIndex + 1] === right[leftIndex]) {
+                leftIndex += 2;
+                rightIndex += 2;
+                continue;
+            }
             if (left.length > right.length) leftIndex += 1;
             else if (right.length > left.length) rightIndex += 1;
             else {
@@ -88,6 +106,7 @@
 
     function correctKnownKeywordTypos(text) {
         return text.replace(/\b[a-z]{6,}\b/g, function (word) {
+            if (querySpellingTermSet.has(word)) return word;
             const matches = querySpellingTerms.filter(function (candidate) {
                 return candidate.length >= 6 && editDistanceAtMostOne(word, candidate);
             });
@@ -106,6 +125,8 @@
             .replace(/\b(customized)\b/g, "customised")
             .replace(/\b(programs)\b/g, "programmes")
             .replace(/\b(program)\b/g, "programme")
+            .replace(/\b(center)\b/g, "centre")
+            .replace(/\b(organize)\b/g, "organise")
             .replace(/\b(std|standard)\b/g, "class")
             .replace(/\b(kids?)\b/g, "child")
             .replace(/\b(children)\b/g, "child")
@@ -143,10 +164,10 @@
             question: "What is PRSSE?",
             answer: "Prof. Rajendra Singh Science Exploratory (PRSSE) is a science learning centre in Nagpur that encourages students to explore science through experiments, observation, investigation and hands-on activities.",
             patterns: [
-                { re: /^(?:what is prsse|about prsse|tell me about prsse|what is prof rajendra singh science exploratory|what does prsse do|explain prsse|prsse)$/, weight: 120 },
-                { re: /\bwhat (?:is|does) prsse\b(?!.*\b(?:best way|unique|approach|established|founded)\b)/, weight: 95 }
+                { re: /^(?:what is prsse|about prsse|tell me about prsse|overview of prsse|(?:what is )?prof\.? rajendra singh science exploratory|what does prsse do|explain prsse|prsse)$/, weight: 120 },
+                { re: /^(?!.*\b(?:best way|unique|approach|established|founded)\b).*\bwhat (?:is|does) prsse\b/, weight: 95 }
             ],
-            keywords: ["exploratory", "centre", "learning", "nagpur"]
+            keywords: ["exploratory", "centre", "learning", "nagpur", "rajendra singh"]
         },
         {
             id: "Q2",
@@ -156,7 +177,7 @@
             answer: "School introduces you to scientific concepts. At PRSSE, you get opportunities to explore those concepts through practical experiments, laboratory activities, projects and discussions. The programmes complement school education rather than replace it.",
             patterns: [
                 { re: /\b(?:different|difference)\b.*\bschool\b|\bschool\b.*\b(?:different|difference)\b/, weight: 120 },
-                { re: /\b(?:replace|instead of|vs|versus)\b.*\bschool\b/, weight: 95 }
+                { re: /\b(?:replace|instead of|vs|versus)\b.*\bschool\b|\bschool\s+(?:vs|versus)\s+prsse\b|\bcompare\b.*\bschool\b/, weight: 105 }
             ],
             keywords: ["different", "difference", "replace", "complement"]
         },
@@ -168,9 +189,9 @@
             question: "Which subjects can I learn at PRSSE?",
             answer: "Students can explore Physics, Chemistry, Biology, Astronomy, Mathematics, Electronics, Technology and Design Thinking through various programmes and activities.",
             patterns: [
-                { re: /^(?:courses?(?: offered| available)?|subjects?(?: offered| available)?|what courses are available|which courses are available|which courses are offered|what subjects are offered|which subjects can i learn|what subjects can i learn)$/, weight: 125 },
-                { re: /\b(?:which|what)\s+(?:subjects?|courses?)\b.*\b(?:learn|study|offer|offered|available|taught|teach|covered)\b(?!.*\b(?:grade|class|laboratory|lab|raman|bose|ramanujan|homi|raise)\b)/, weight: 110 },
-                { re: /\b(?:courses?|subjects?)\s+(?:offered|available)\b(?!.*\b(?:grade|class|laboratory|lab)\b)/, weight: 105 }
+                { re: /^(?:courses?(?: offered| available)?|subjects?(?: offered| available| at prsse)?|science subjects?|what courses are available|which courses are available|which courses are offered|what subjects are offered|what subjects are taught|which subjects can i learn|what subjects can i learn)$/, weight: 125 },
+                { re: /^(?!.*\b(?:grade|class|laboratory|lab|raman|bose|ramanujan|homi|raise|school)\b).*\b(?:which|what)\s+(?:subjects?|courses?)\b.*\b(?:learn|study|offer|offered|available|taught|teach|covered)\b/, weight: 110 },
+                { re: /^(?!.*\b(?:grade|class|laboratory|lab|raman|bose|ramanujan|homi|raise|school|fair|exhibition|competition)\b).*\b(?:science\s+subjects?|(?:courses?|subjects?)\s+(?:offered|available|at\s+prsse|taught))\b/, weight: 108 }
             ],
             keywords: ["subjects", "courses", "learn", "physics", "chemistry", "biology", "astronomy", "mathematics", "electronics", "design thinking"]
         },
@@ -181,10 +202,10 @@
             question: "Do I need to be a topper or a very good science student to join?",
             answer: "Not necessarily. PRSSE welcomes students who are curious and interested in exploring science. Some specialised programmes have entrance examinations or specific selection criteria.",
             patterns: [
-                { re: /\b(?:topper|very good|bright|intelligent|smart|high marks|good marks|percentage|merit)\b.*\b(?:science|join|student)\b|\bneed to be a topper\b/, weight: 120 },
+                { re: /\b(?:topper|toppers|very good|bright|intelligent|smart|high marks|good marks|high grades|good grades|percentage|merit)\b.*\b(?:science|join|student|prsse)\b|\b(?:need to be|only for)\s+(?:a\s+)?toppers?\b|^(?:topper|toppers)$/, weight: 120 },
                 { re: /\b(?:average|weak|ordinary)\s+student\b.*\bjoin\b/, weight: 105 }
             ],
-            keywords: ["topper", "good", "curious", "marks", "join"]
+            keywords: ["topper", "toppers", "good", "curious", "marks", "join"]
         },
         {
             id: "Q5",
@@ -194,12 +215,12 @@
             question: "Will I actually perform experiments, or will I only watch demonstrations?",
             answer: "Students get opportunities to perform experiments themselves, observe results, record data, discuss their findings and connect their observations with scientific concepts.",
             patterns: [
-                { re: /\b(?:perform|do)\s+experiments?\b.*\b(?:watch|demonstrations?|demos?|ourselves|themselves|myself)\b/, weight: 125 },
+                { re: /\b(?:perform|do)\s+(?:practical\s+)?experiments?\b.*\b(?:watch|demonstrations?|demos?|ourselves|themselves|myself)\b/, weight: 125 },
                 { re: /\bonly\s+watch\b.*\bdemonstrations?\b|\bwatch\s+demonstrations?\b/, weight: 115 },
-                { re: /\b(?:will i|do students|can students)\s+(?:actually\s+)?(?:perform|do)\s+(?:experiments?|practicals?)\b/, weight: 105 },
-                { re: /^(?:experiments?|demonstrations?)$/, weight: 95 }
+                { re: /^(?!.*\b(?:syllabus|curriculum|school|safety|supervision|visit)\b).*\b(?:will i|do students|can students|are)\s+(?:actually\s+)?(?:perform\s+)?(?:experiments?|practicals?)(?:\s+hands[- ]on)?\b/, weight: 108 },
+                { re: /^(?:experiments?|demonstrations?|practicals?|hands[- ]on experiments?)$/, weight: 100 }
             ],
-            keywords: ["perform", "experiments", "watch", "demonstrations", "themselves", "practicals"]
+            keywords: ["perform", "experiments", "watch", "demonstrations", "themselves", "practicals", "hands-on"]
         },
         {
             id: "Q6",
@@ -208,10 +229,10 @@
             question: "Can I join PRSSE if I am not sure whether I want to become a scientist?",
             answer: "Yes. You can explore science, develop problem-solving skills and discover your interests. You do not need to have decided on a future career in science.",
             patterns: [
-                { re: /\bnot sure\b.*\bbecome a scientist\b|\bbecome a scientist\b|\bdon't want to become a scientist\b|\bdo not want to become a scientist\b/, weight: 125 },
-                { re: /\bnot decided\b.*\b(?:scientist|career in science)\b/, weight: 105 }
+                { re: /\b(?:not sure|unsure)\b.*\b(?:become a scientist|science career|career in science)\b|\bbecome a scientist\b|\b(?:don't|do not) want to become a scientist\b|\bmust i become a scientist\b/, weight: 125 },
+                { re: /\bnot decided\b.*\b(?:scientist|career|science)\b/, weight: 110 }
             ],
-            keywords: ["not sure", "become", "scientist", "career", "decided"]
+            keywords: ["not sure", "become", "scientist", "career", "decided", "unsure"]
         },
         {
             id: "Q7",
@@ -221,9 +242,9 @@
             question: "Which classes can join PRSSE programmes?",
             answer: "PRSSE offers programmes for students from middle school to high school. The year-long Laboratory Training Programme is designed for Grades 6–9, while other programmes and camps cater to different grades. Eligibility depends on the programme. Please confirm current eligibility before publishing.",
             patterns: [
-                { re: /\b(?:which|what)\s+(?:class|classes|grades?|std|standard)\s+(?:can|are eligible to|may)\s+(?:join|apply|participate in)\s+(?:prsse|the)?\s*programmes?\b/, weight: 120 },
-                { re: /\b(?:which|what)\s+(?:class|classes|grades?)\s+can\s+join\b(?!.*\b(?:visit|school visit|ltp|lep|laboratory training|laboratory exposure|explorer)\b)/, weight: 110 },
-                { re: /^(?:grade|class)\s+eligibility$/, weight: 100 }
+                { re: /\b(?:which|what)\s+(?:class|classes|grades?)\s+(?:can|are eligible to|may)\s+(?:join|apply|participate in)\s+(?:prsse|the)?\s*programmes?\b/, weight: 120 },
+                { re: /^(?!.*\b(?:visit|school visit|one-day|ltp|lep|laboratory training|laboratory exposure|explorer|raise|teacher|raman|bose|ramanujan|homi|class\s*\d+|grade\s*\d+)\b).*\b(?:which|what)\s+(?:class|classes|grades?)(?:\s+can\s+join)?\b/, weight: 112 },
+                { re: /^(?:(?:eligible|eligibility)\s+(?:classes|grades)|(?:grade|class)\s+(?:eligibility|criteria)|age or grade criteria)$/, weight: 105 }
             ],
             keywords: ["classes", "grades", "middle", "high", "eligibility", "join"]
         },
@@ -236,9 +257,9 @@
             question: "How can I get admission to the Laboratory Training Programme?",
             answer: "Admission is through a merit-based entrance examination. Students should check the current admission notification for eligible grades, examination date, syllabus and registration procedure.",
             patterns: [
-                { re: /^(?:admission|admissions|admission process|how do i get admission|how to get admission|admission procedure)$/, weight: 125 },
-                { re: /\b(?:how|process|procedure|get)\b.*\badmission\b.*\blaboratory training programme\b/, weight: 125 },
-                { re: /\b(?:admission process|how (?:can|do) i get admission|how to get admission)\b(?!.*\b(?:schedule|syllabus|pattern|fee|fees|middle|year|notice|form|select|selected)\b)/, weight: 110 }
+                { re: /^(?:admission|admissions|admission process|how do i get admission|how to get admission|admission procedure|entrance admission)$/, weight: 125 },
+                { re: /\b(?:how|process|procedure|get|apply)\b.*\badmission\b.*\blaboratory training programme\b|\blaboratory training programme\s+(?:admission|admissions|application|process)\b|\badmission\s+(?:in|to|for)\s+laboratory training programme\b/, weight: 125 },
+                { re: /^(?!.*\b(?:schedule|dates?|window|syllabus|pattern|fee|fees|middle|year|notice|notices|form|forms|select|selected|before|visit|open|opens|event|fair|webinar|exhibition|workshop)\b).*\b(?:admission process|how (?:can|do) i get admission|how to get admission)\b/, weight: 110 }
             ],
             keywords: ["admission", "laboratory training programme", "entrance", "merit", "process"]
         },
@@ -249,10 +270,10 @@
             question: "Can I join PRSSE in the middle of the academic year?",
             answer: "Admission schedules vary by programme. Some programmes have a fixed entrance examination, while others may have different registration arrangements. Contact PRSSE to check whether seats are available.",
             patterns: [
-                { re: /\b(?:middle|mid|mid-year|mid year|during)\b.*\b(?:academic\s+)?year\b.*\bjoin\b|\bjoin\b.*\b(?:middle|mid)\b.*\byear\b/, weight: 125 },
-                { re: /\b(?:mid-year|mid year|late)\s+admission\b/, weight: 115 }
+                { re: /\b(?:middle|mid|mid-year|mid year|mid-session|mid session|during)\b.*\b(?:academic\s+)?year\b.*\bjoin\b|\bjoin\b.*\b(?:middle|mid|during)\b.*\b(?:academic\s+)?year\b/, weight: 125 },
+                { re: /\b(?:middle\s+year|mid-year|mid year|mid-session|mid session|late)\s+admission\b/, weight: 118 }
             ],
-            keywords: ["middle", "academic", "year", "mid-year", "late"]
+            keywords: ["middle", "academic", "year", "mid-year", "late", "mid-session"]
         },
         {
             id: "Q10",
@@ -262,11 +283,13 @@
             question: "How much time will I need to spend at PRSSE?",
             answer: "The year-long Laboratory Training Programme generally involves a two-hour session every week. Other programmes may have different schedules, including monthly laboratory sessions or more intensive weekly sessions.",
             patterns: [
-                { re: /\bhow much time\b.*\b(?:spend|need|take|required)\b/, weight: 125 },
+                { re: /^(?:timings?|what (?:is|are) (?:the |your )?(?:prsse |class |session |programme )?timings?|tell me (?:about )?(?:the )?timings?|prsse timings?|(?:class|session|programme)\s+timings?|time commitment|weekly hours)$/, weight: 120 },
+                { re: /^(?:(?:what (?:is|are) (?:the )?)?(?:class |session |programme )?schedules?|timetable)(?!.*\badmission\b)$/, weight: 112 },
+                { re: /\bhow much time\b.*\b(?:spend|need|take|required)\b.*(?:\b(?:at\s+prsse|prsse|programme|programmes|lab|laboratory|session|sessions|here)\b)|\bhow much time\s+(?:will|do)\s+i\s+(?:need\s+to\s+)?spend\b/, weight: 125 },
                 { re: /\b(?:weekly|monthly)\s+(?:time|hours|commitment|duration)\b/, weight: 105 },
                 { re: /\bhow often\b.*\blab(?:oratory)?\s+sessions?\b/, weight: 105 }
             ],
-            keywords: ["time", "spend", "hours", "week", "weekly", "session", "duration"]
+            keywords: ["time", "spend", "hours", "week", "weekly", "session", "duration", "timings"]
         },
         {
             id: "Q11",
@@ -276,7 +299,7 @@
             answer: "Yes. Selected programmes provide conceptual enrichment, practical training and mentoring for competitions such as the Dr. Homi Bhabha Balvaidnyanik Spardha, Science Olympiads and other science and mathematics competitions.",
             patterns: [
                 { re: /\b(?:prepare|preparation|help|mentor|mentoring|coaching|training)\b.*\b(?:competitions?|olympiads?|homi bhabha|spardha)\b/, weight: 120 },
-                { re: /\b(?:science competitions?|competitions?|olympiads?|balvaidnyanik spardha)\b(?!.*\b(?:register|registration|eligible|eligibility|form)\b)/, weight: 105 }
+                { re: /^(?!.*\b(?:register|registration|eligible|eligibility|form)\b).*\b(?:science competitions?|competitions?|olympiads?|balvaidnyanik spardha)\b/, weight: 105 }
             ],
             keywords: ["prepare", "competitions", "olympiads", "homi bhabha", "spardha", "mentoring"]
         },
@@ -299,8 +322,8 @@
             question: "Can I visit PRSSE before taking admission?",
             answer: "Interested students and parents can contact PRSSE to enquire about a visit to the centre and its laboratory facilities. Please confirm the available visiting hours before coming.",
             patterns: [
-                { re: /\bvisit\b.*\b(?:before|prior to)\b.*\b(?:admission|joining|enrolling|registering)\b/, weight: 125 },
-                { re: /\b(?:can i|can we|can parents)\s+visit\s+(?:prsse|the centre|the lab|the laboratory)\b(?!.*\b(?:school|hours|when|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b)/, weight: 105 }
+                { re: /\b(?:visit|tour|see)\b.*\b(?:before|prior to)\b.*\b(?:admission|joining|enrolling|registering)\b|\bpre[- ]admission\s+visit\b/, weight: 125 },
+                { re: /^(?!.*\b(?:school|hours|when|sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b).*\b(?:can i|can we|can parents)\s+visit\s+(?:prsse|the centre|the lab|the laboratory)\b/, weight: 105 }
             ],
             keywords: ["visit", "before", "admission", "centre", "enquire"]
         },
@@ -311,8 +334,8 @@
             question: "How will PRSSE benefit my child?",
             answer: "PRSSE helps students develop scientific curiosity, conceptual understanding, critical thinking, observation skills, creativity and confidence through practical learning experiences.",
             patterns: [
-                { re: /\b(?:how will|how does|what are the)\s+(?:prsse\s+)?(?:benefit|benefits|help)\b.*\b(?:child|student|my)\b/, weight: 125 },
-                { re: /\bbenefits?\s+of\s+(?:joining\s+)?prsse\b/, weight: 115 },
+                { re: /\b(?:how will|how does|what are the)\s+(?:it|prsse\s+)?(?:benefit|benefits|help)\b.*\b(?:child|student|students|my)\b|\b(?:how will|how does)\s+(?:it|prsse)\s+(?:benefit|help)\b/, weight: 125 },
+                { re: /\bbenefits?\s+(?:of\s+(?:joining\s+)?prsse|for\s+(?:students|child))\b|\bstudent\s+benefits?\b|\bwhy join prsse\b/, weight: 115 },
                 { re: /^(?:benefits?|advantages?)$/, weight: 100 }
             ],
             keywords: ["benefit", "benefits", "curiosity", "critical thinking", "confidence", "child"]
@@ -325,7 +348,7 @@
             answer: "PRSSE programmes are designed to complement school education. The weekly Laboratory Training Programme has a defined schedule, allowing students to plan their schoolwork alongside their laboratory sessions.",
             patterns: [
                 { re: /\b(?:interfere|affect|hamper|disturb|clash|manage|balance)\b.*\b(?:school\s+studies|regular\s+school|schoolwork|academics)\b/, weight: 125 },
-                { re: /\binterfere\b.*\bschool\b/, weight: 115 }
+                { re: /\b(?:interfere|clash)\b.*\bschool\b/, weight: 115 }
             ],
             keywords: ["interfere", "regular", "schoolwork", "studies", "balance"]
         },
@@ -337,7 +360,7 @@
             answer: "No. Scientific thinking, problem-solving, observation and analytical skills are useful across many fields. Students from different academic interests can benefit from experiential learning.",
             patterns: [
                 { re: /\bonly for\b.*\b(?:pursue science|science in the future|future in science|science career)\b/, weight: 125 },
-                { re: /\b(?:non-science|different academic interests|other fields|not pursuing science|(?:do not|don't) want to pursue science)\b/, weight: 115 }
+                { re: /\b(?:non-science\s+students?|different academic interests|other\s+(?:academic\s+|career\s+)?(?:fields|interests)|not pursuing science|(?:do not|don't) want to pursue science)\b/, weight: 115 }
             ],
             keywords: ["only", "pursue", "future", "fields", "academic interests"]
         },
@@ -349,6 +372,7 @@
             answer: "The Laboratory Training Programme offers regular weekly laboratory sessions throughout the academic year. The Laboratory Exposure Programme provides extended laboratory experiences once a month and is suitable for students who cannot attend weekly sessions.",
             patterns: [
                 { re: /\b(?:difference|compare|comparison|vs|versus)\b.*\blaboratory training programme\b.*\blaboratory exposure programme\b|\b(?:difference|compare|vs|versus)\b.*\blaboratory exposure programme\b.*\blaboratory training programme\b/, weight: 130 },
+                { re: /\blaboratory training programme\b.*\b(?:vs|versus|or|difference|compare|compared to|different from)\b.*\blaboratory exposure programme\b|\blaboratory exposure programme\b.*\b(?:vs|versus|or|difference|compare|compared to|different from)\b.*\blaboratory training programme\b/, weight: 130 },
                 { re: /\bhow is\b.*\blaboratory training\b.*\bdifferent from\b.*\blaboratory exposure\b/, weight: 120 }
             ],
             keywords: ["difference", "laboratory training", "laboratory exposure", "weekly", "month"]
@@ -360,11 +384,11 @@
             question: "Are students guided during laboratory activities?",
             answer: "Yes. Students work under the guidance of experienced educators and trainers who help them understand the experiments, follow appropriate procedures, observe results and discuss their learning.",
             patterns: [
-                { re: /\b(?:guided|guidance|mentors?|trainers?|educators?)\b.*\b(?:during|in)\b.*\b(?:lab|laboratory)\b(?!.*\bsafety\b)/, weight: 125 },
-                { re: /\bare\s+(?:students|child)\s+guided\b/, weight: 120 },
-                { re: /^(?:guidance|lab guidance)$/, weight: 100 }
+                { re: /^(?!.*\bsafety\b).*\b(?:guided|guidance|mentors?|mentoring|trainers?|educators?|help)\b.*\b(?:during|in)\b.*\b(?:lab|laboratory|experiments?|sessions?|activities)\b/, weight: 125 },
+                { re: /\b(?:are\s+(?:students|child)\s+guided|guided\s+experiments?)\b/, weight: 120 },
+                { re: /^(?:guidance|lab guidance|mentoring)$/, weight: 105 }
             ],
-            keywords: ["guided", "guidance", "educators", "trainers", "during"]
+            keywords: ["guided", "guidance", "educators", "trainers", "during", "mentoring"]
         },
         {
             id: "Q19",
@@ -373,7 +397,7 @@
             question: "Does PRSSE provide individual attention to students?",
             answer: "PRSSE programmes include guided activities and mentoring. The level of individual attention depends on the programme and batch size. Parents can enquire about these details before admission.",
             patterns: [
-                { re: /\b(?:individual|personal|one-on-one|1-on-1|1 on 1)\s+attention\b/, weight: 125 },
+                { re: /\b(?:individual|personal|one-on-one|1-on-1|1 on 1)\s+attention\b|\bstudent[- ]teacher\s+ratio\b/, weight: 125 },
                 { re: /\bbatch\s+size\b.*\battention\b/, weight: 110 }
             ],
             keywords: ["individual", "personal", "attention", "batch size", "mentoring"]
@@ -385,8 +409,8 @@
             question: "How can I know whether my child is ready for a particular programme?",
             answer: "You can review the programme's grade eligibility and admission criteria or contact the PRSSE team for guidance. The team can help you understand which programme is appropriate for your child's current grade and interests.",
             patterns: [
-                { re: /\b(?:child|student)\s+(?:is\s+)?ready\b|\bready\s+for\s+a\s+(?:particular\s+)?programme\b/, weight: 125 },
-                { re: /\b(?:how (?:can|do) i know|which programme is)\b.*\b(?:appropriate|right|ready)\b.*\bchild\b/, weight: 115 }
+                { re: /\b(?:child|student)\s+(?:is\s+)?ready\b|\bready\s+for\s+a\s+(?:particular\s+)?programme\b|\bprogramme\s+readiness\b|^(?:readiness|programme readiness)$/, weight: 125 },
+                { re: /\b(?:how (?:can|do) i know|which programme is)\b.*\b(?:appropriate|right|suitable|ready|fits)\b.*\b(?:child|student)\b/, weight: 115 }
             ],
             keywords: ["ready", "particular", "appropriate", "child", "readiness"]
         },
@@ -398,9 +422,9 @@
             question: "What are the programme fees?",
             answer: "Fees vary as per the program, kindly check details of each program.",
             patterns: [
-                { re: /^(?:fees?|cost|charges?|programme fees?|program fees?|course fees?|tuition fees?|what are the fees|how much are the fees|what is the fee|how much does it cost|what about its fee)$/, weight: 125 },
-                { re: /\b(?:what are|how much|tell me about)\b.*\b(?:programme\s+)?fees?\b(?!.*\b(?:payment|options?|entrance|exam|application|additional|extra|scholarship|concession)\b)/, weight: 110 },
-                { re: /\bhow much does (?:it|the programme) cost\b/, weight: 110 }
+                { re: /^(?:fees?|fee|cost|charges?|fee structure|programme fees?|program fees?|course fees?|tuition fees?|what are the fees|what is the cost|how much are the fees|what is the fee|how much does it cost|what about its fee)$/, weight: 125 },
+                { re: /^(?!.*\b(?:payment|options?|entrance|exam|application|additional|extra|scholarship|concession|raise|laboratory training|laboratory exposure|homi bhabha|ramanujan|bose|raman|explorer|summer camp|crash course|seelab)\b).*\b(?:what are|what is|how much|tell me about)\b.*\b(?:programme\s+)?(?:fees?|cost)\b/, weight: 110 },
+                { re: /^(?!.*\b(?:entrance|exam|raise|laboratory training|laboratory exposure|homi bhabha|ramanujan|bose|raman|explorer|summer camp|crash course|seelab)\b).*\bhow much does (?:it|the programme) cost\b/, weight: 110 }
             ],
             keywords: ["fees", "fee", "cost", "programme"]
         },
@@ -425,8 +449,8 @@
             question: "Where is PRSSE located?",
             answer: "2nd Floor, Tarkunde Dharampeth High School, near Shankar Nagar Metro Station, North Ambazari Road, Nagpur – 440010.",
             patterns: [
-                { re: /^(?:where is prsse located|where are you located|where is prsse|location|address|directions|prsse location|prsse address|where is your centre|how can i reach prsse|directions to prsse)$/, weight: 125 },
-                { re: /\b(?:where\s+(?:is|are)\s+(?:prsse|you|the centre|it)\s*(?:located|situated)?|what is (?:the|prsse's|your) address|location of prsse)\b(?!.*\b(?:contact|phone|call|email|visit|open|hours)\b)/, weight: 115 }
+                { re: /^(?:where is prsse located|where are you located|where is prsse|location|address|directions|prsse location|prsse address|where is your centre|how (?:can i|to) reach prsse|directions to prsse)$/, weight: 125 },
+                { re: /^(?!.*\b(?:contact|phone|call|email|visit|open|hours)\b).*\b(?:where\s+(?:is|are)\s+(?:prsse|you|the centre|it)\s*(?:located|situated)?|what is (?:the|prsse's|your) address|location of prsse)\b/, weight: 115 }
             ],
             keywords: ["located", "location", "address", "directions", "reach"]
         },
@@ -439,7 +463,7 @@
             answer: "Phone/WhatsApp: 7249811866\nEmail: [prsscienceexploratory@gmail.com](mailto:prsscienceexploratory@gmail.com)\nWebsite: [www.prsscienceexploratory.in](http://www.prsscienceexploratory.in)",
             patterns: [
                 { re: /^(?:contact|contact details|contact information|contact info|how can parents contact prsse|how can i contact prsse|how to contact prsse|whatsapp|whatsapp number|phone|phone number|email|phone and email)$/, weight: 125 },
-                { re: /\b(?:how (?:can|do) (?:parents|i|we) contact|contact details|contact info(?:rmation)?|whatsapp)\b(?!.*\b(?:not answered|website|collaborate|visit|school|arrange|fees?|payment)\b)/, weight: 115 }
+                { re: /^(?!.*\b(?:not answered|website|collaborate|visit|school|arrange|fees?|payment)\b).*\b(?:how (?:can|do) (?:parents|i|we) contact|contact details|contact info(?:rmation)?|whatsapp)\b/, weight: 115 }
             ],
             keywords: ["contact", "parents", "whatsapp", "phone", "email", "website"]
         },
@@ -450,8 +474,8 @@
             question: "Can schools arrange a laboratory visit for their students?",
             answer: "Yes. PRSSE offers one-day school visits that give students practical laboratory experiences in Physics, Chemistry, Biology and STEM/DIY activities. Schools can contact PRSSE to discuss available dates and suitable themes.",
             patterns: [
-                { re: /\bcan schools?\s+(?:arrange|book|organise|organize|plan)\b.*\bvisit\b/, weight: 125 },
-                { re: /\b(?:school laboratory visit|school visits?|one-day school visit|school field trip)\b(?!.*\b(?:which grades?|what grades?|which classes?|how can a school)\b)/, weight: 110 }
+                { re: /^(?!.*\b(?:which grades?|what grades?|grades?|classes?|how (?:can|do|to))\b).*\bcan\s+(?:our\s+|a\s+)?schools?\s+(?:arrange|book|organise|plan)\b.*\bvisit\b/, weight: 125 },
+                { re: /^(?!.*\b(?:which grades?|what grades?|grades?|which classes?|classes?|how (?:can|do|to)|arrange|book|syllabus|curriculum|outside nagpur|before)\b).*\b(?:school\s+(?:lab(?:oratory)?\s+)?visits?|one-day\s+(?:school\s+|lab(?:oratory)?\s+)?visits?|school field trips?)\b/, weight: 110 }
             ],
             keywords: ["schools", "arrange", "laboratory", "visit", "one-day"]
         },
@@ -462,8 +486,8 @@
             question: "Which grades can participate in a school laboratory visit?",
             answer: "The one-day laboratory experience is designed for students in Grades 5–10, with activities planned for different grade groups. Confirm the current offering before publishing.",
             patterns: [
-                { re: /\b(?:which|what)\s+(?:grades?|class|classes)\b.*\b(?:school\s+(?:laboratory\s+)?visit|one-day\s+(?:school|laboratory)\s+visit)\b/, weight: 130 },
-                { re: /\bschool visit\s+(?:grades?|classes?)\b/, weight: 115 }
+                { re: /\b(?:which|what|eligible)?\s*(?:grades?|class|classes)\b.*\b(?:school\s+(?:laboratory\s+)?visits?|one-day\s+(?:school|laboratory)\s+visits?|school field trips?)\b/, weight: 135 },
+                { re: /\b(?:school\s+(?:laboratory\s+)?visit|one-day\s+visit)\s+(?:grades?|classes?)\b/, weight: 125 }
             ],
             keywords: ["grades", "participate", "school", "visit", "one-day"]
         },
@@ -474,8 +498,8 @@
             question: "How can a school arrange a visit to PRSSE?",
             answer: "The school can contact PRSSE to discuss the number of students, preferred date and grade group. The centre can then help coordinate a suitable visit.",
             patterns: [
-                { re: /\bhow\s+(?:can|does|do)\s+(?:a\s+)?schools?\s+(?:arrange|book|plan|coordinate|schedule)\s+(?:a\s+)?visit\b/, weight: 130 },
-                { re: /\b(?:arrange|book|coordinate)\s+(?:a\s+)?school visit\b/, weight: 115 }
+                { re: /\bhow\s+(?:can|does|do|to)\s+(?:(?:a\s+)?schools?\s+)?(?:arrange|book|plan|coordinate|schedule)\s+(?:a\s+)?(?:school\s+)?visit\b/, weight: 135 },
+                { re: /\b(?:arrange|book|coordinate)\s+(?:a\s+)?school visit\b/, weight: 125 }
             ],
             keywords: ["how", "school", "arrange", "coordinate", "visit", "preferred date"]
         },
@@ -486,8 +510,8 @@
             question: "Can teachers bring students for experiments related to their school syllabus?",
             answer: "Yes. PRSSE's activities are designed to complement school learning. Schools can discuss their curriculum requirements with the PRSSE team while planning a visit.",
             patterns: [
-                { re: /\b(?:teachers?|schools?)\s+(?:bring\s+students|plan a visit)\b.*\b(?:syllabus|curriculum)\b/, weight: 125 },
-                { re: /\bexperiments?\s+related to\s+(?:their\s+)?(?:school\s+)?syllabus\b/, weight: 125 }
+                { re: /\b(?:teachers?|schools?)\s+(?:bring\s+students|plan a visit)\b.*\b(?:syllabus|curriculum)\b/, weight: 135 },
+                { re: /\bexperiments?\s+(?:related to|based on|for)\s+(?:their\s+|the\s+)?(?:school\s+)?(?:syllabus|curriculum)\b|\b(?:school\s+)?(?:syllabus|curriculum)\s+experiments?\b(?:\s+(?:for|during)\s+(?:school|visit|students|teachers?)\b)?/, weight: 135 }
             ],
             keywords: ["teachers", "bring", "experiments", "syllabus", "curriculum"]
         },
@@ -500,7 +524,7 @@
             answer: "Yes. PRSSE conducts teacher development programmes that focus on experiential learning, inquiry-based teaching, hands-on activities, innovative teaching methods and effective classroom practices.",
             patterns: [
                 { re: /\b(?:does prsse|do you)\s+(?:conduct|offer|have|run)\s+teacher\s+(?:training|development)\s+programmes?\b/, weight: 125 },
-                { re: /\bteacher\s+(?:training|development)\s+programmes?\b(?!.*\b(?:raise|non-science|do not teach science|customised|collaborate|deadline)\b)/, weight: 110 }
+                { re: /^(?!.*\b(?:raise|non-science|do not teach science|customised|collaborate|deadline)\b).*(?:\bteacher\s+(?:training|development)(?:\s+(?:programmes?|workshops?))?\b|\bdevelopment\s+programmes?\s+for\s+teachers?\b|^(?:workshops?\s+for\s+teachers?|teacher\s+induction)$)/, weight: 115 }
             ],
             keywords: ["teacher", "training", "development", "conduct", "teaching methods"]
         },
@@ -511,9 +535,9 @@
             question: "Can PRSSE conduct a customised workshop for our school?",
             answer: "Schools can contact PRSSE to discuss their requirements, such as the subject, grade group, teacher training needs or desired learning outcomes. The centre can then explore suitable workshop arrangements.",
             patterns: [
-                { re: /\b(?:customised|tailored|special)\s+workshop\b|\bworkshop\s+for\s+(?:our|a)\s+school\b/, weight: 125 }
+                { re: /\b(?:customised|custom|tailored|special)\s+(?:school\s+)?workshops?\b|\bworkshops?\s+for\s+(?:our|a)\s+school\b/, weight: 125 }
             ],
-            keywords: ["customised", "workshop", "school", "requirements", "arrangements"]
+            keywords: ["customised", "tailored", "workshop", "school", "requirements", "arrangements"]
         },
         {
             id: "Q31",
@@ -525,7 +549,7 @@
             answer: "RAISE is a teacher development initiative that promotes innovative, hands-on and inquiry-driven approaches to teaching Science and Mathematics. It helps teachers design engaging learning experiences and apply experiential learning strategies in their classrooms.",
             patterns: [
                 { re: /^(?:what is (?:the )?raise(?: programme)?|raise|raise programme|tell me about raise|explain raise)$/, weight: 125 },
-                { re: /\braise\b(?!.*\b(?:timing|timings|schedule|hours|date|start|when)\b)/, weight: 105 }
+                { re: /^(?!.*\b(?:timing|timings|schedule|hours|date|start|when|fee|fees|cost|charge|charges|payment|eligib\w*|attend|join|participat\w*|who can|classes|grades?|duration|how long|syllabus|subjects?)\b).*\braise\b/, weight: 105 }
             ],
             keywords: ["raise", "initiative", "teacher development"]
         },
@@ -538,7 +562,7 @@
             answer: "Some programmes may be suitable for teachers from different disciplines, particularly those involving experiential learning, design thinking and interdisciplinary activities. Teachers should check the eligibility and focus of the specific programme.",
             patterns: [
                 { re: /\bteachers?\b.*\b(?:do not teach science|don't teach science|not teach science|non-science|other subjects|different disciplines)\b/, weight: 130 },
-                { re: /\bnon-science\s+teachers?\b/, weight: 120 }
+                { re: /\b(?:non-science|other subject)\s+teachers?\b/, weight: 120 }
             ],
             keywords: ["teachers", "participate", "do not teach science", "disciplines", "interdisciplinary"]
         },
@@ -550,10 +574,10 @@
             question: "What makes PRSSE's learning approach unique?",
             answer: "PRSSE encourages students to learn by doing. Instead of simply memorising scientific facts, students are encouraged to observe, ask questions, explore, experiment, analyse, discuss and apply what they learn.",
             patterns: [
-                { re: /\b(?:what makes|why is)\b.*\b(?:learning\s+approach|teaching\s+approach|approach|method|methodology)\b.*\bunique\b|\bunique\b.*\b(?:learning|approach)\b/, weight: 125 },
-                { re: /\blearning\s+approach\b/, weight: 110 }
+                { re: /\b(?:what makes|why is)\b.*\b(?:prsse|learning\s+approach|teaching\s+(?:approach|method|methodology)|pedagogy)\b.*\bunique\b|\bunique\b.*\b(?:prsse|learning|approach)\b/, weight: 125 },
+                { re: /\b(?:learning\s+approach|teaching\s+methodology|pedagogy)\b/, weight: 112 }
             ],
-            keywords: ["unique", "learning approach", "memorising", "learn by doing"]
+            keywords: ["unique", "learning approach", "methodology", "memorising", "learn by doing"]
         },
         {
             id: "Q34",
@@ -563,8 +587,8 @@
             question: "What facilities are available at PRSSE?",
             answer: "PRSSE provides laboratory facilities and learning resources for hands-on exploration across multiple scientific disciplines. Students can participate in practical experiments, workshops, research projects and exploratory activities.",
             patterns: [
-                { re: /^(?:facilities|what facilities are available(?: at prsse)?|what facilities do you have|lab facilities)$/, weight: 125 },
-                { re: /\b(?:what|which)\s+facilities\b(?!.*\b(?:transport|sky.?watching|seating|parking|wifi|cafeteria|how many)\b)/, weight: 110 }
+                { re: /^(?:facilities|infrastructure|what facilities are available(?: at prsse)?|what facilities do you have|lab(?:oratory)? facilities)$/, weight: 125 },
+                { re: /^(?!.*\b(?:transport|sky.?watching|astronomy equipment|seating|parking|wifi|cafeteria|how many)\b).*\b(?:what\s+(?:(?:lab|laboratory)\s+)?(?:facilities|infrastructure)|which\s+(?:(?:lab|laboratory)\s+)?facilities|\binfrastructure\b)\b/, weight: 112 }
             ],
             keywords: ["facilities", "resources", "infrastructure", "available"]
         },
@@ -575,7 +599,7 @@
             question: "Do students get opportunities to interact with scientists and experts?",
             answer: "Yes. PRSSE organises expert talks, webinars, workshops and other learning opportunities involving experienced educators, scientists and researchers.",
             patterns: [
-                { re: /\b(?:interact|interaction|meet|talk|speak)\s+with\s+(?:scientists?|experts?|researchers?)\b/, weight: 125 },
+                { re: /\b(?:interact|interaction|meet|talk|speak)\s+(?:with\s+)?(?:scientists?|experts?|researchers?)\b/, weight: 125 },
                 { re: /\bexpert\s+talks?\b|\bopportunities to interact\b|^(?:experts?|scientists?)$/, weight: 110 }
             ],
             keywords: ["interact", "experts", "researchers", "expert talks", "scientists"]
@@ -587,7 +611,7 @@
             question: "Does PRSSE organise activities outside regular laboratory sessions?",
             answer: "Yes. Activities include sky-watching sessions, science shows, workshops, science competitions, exhibitions and other enrichment events.",
             patterns: [
-                { re: /\bactivities\s+(?:outside|apart from|beyond)\s+(?:regular\s+)?(?:lab|laboratory)\s+sessions?\b/, weight: 130 },
+                { re: /\b(?:activities|events?)\s+(?:outside|apart from|beyond)\s+(?:regular\s+)?(?:lab|laboratory)\s+(?:sessions?|activities)\b|\b(?:outside|apart from|beyond)\s+(?:regular\s+)?(?:lab|laboratory)\s+(?:sessions?|activities)\b/, weight: 130 },
                 { re: /\b(?:science shows?|enrichment events?|extracurricular activities)\b/, weight: 110 },
                 { re: /^(?:exhibitions?|sky-?watching|science shows?)$/, weight: 100 }
             ],
@@ -601,8 +625,8 @@
             question: "Can parents participate in any PRSSE activities?",
             answer: "Yes. PRSSE also conducts community-oriented activities, including Citizen Science programmes and workshops that encourage families to engage with science through observation, exploration and hands-on learning.",
             patterns: [
-                { re: /\b(?:can|do)\s+(?:parents?|families?)\s+(?:participate|join|take part)\b/, weight: 125 },
-                { re: /\bactivities\s+for\s+(?:parents?|families?|citizens?)\b|\b(?:parent|family)\s+activities\b/, weight: 115 }
+                { re: /\b(?:can|do)\s+(?:parents?|families?)\s+(?:participate|join|take part)\b|^(?:parents?\s+participate|parent\s+participation|citizen\s+science(?:\s+activities)?)$/, weight: 125 },
+                { re: /\bactivities\s+for\s+(?:parents?|families?)\b|\b(?:parent|family)\s+activities\b|\bcitizen\s+science\s+(?:activities|programmes?)\b/, weight: 115 }
             ],
             keywords: ["parents", "participate", "families", "community", "citizen science"]
         },
@@ -613,8 +637,8 @@
             question: "How can I stay updated about upcoming programmes and events?",
             answer: "Visitors can check the PRSSE website and instagram handle https://www.instagram.com/prs_science_exploratory/?hl=en for programme announcements, admission notifications and event updates. They can also contact the centre directly for information about upcoming activities.",
             patterns: [
-                { re: /\b(?:stay\s+updated|keep\s+updated|get\s+updates|follow\s+updates|instagram|social\s+media)\b/, weight: 125 },
-                { re: /\bhow\s+(?:can|do)\s+i\s+(?:know|hear|stay informed)\s+about\s+upcoming\b/, weight: 115 }
+                { re: /\b(?:stay\s+updated|keep\s+updated|get\s+updates|follow\s+updates|follow prsse|instagram|social\s+media)\b/, weight: 125 },
+                { re: /\bhow\s+(?:can|do)\s+i\s+(?:know|hear|stay informed|follow)\s+about\s+upcoming\b|^(?:event\s+updates?|instagram|social\s+media)$/, weight: 115 }
             ],
             keywords: ["updated", "instagram", "upcoming", "notifications", "updates"]
         },
@@ -625,7 +649,7 @@
             question: "I am interested in PRSSE. What should I do first?",
             answer: "Explore the programmes section of the website to understand the available opportunities. If you are a student or parent, check the eligibility criteria and admission schedule. If you are a teacher or school representative, contact PRSSE to discuss your requirements.",
             patterns: [
-                { re: /\binterested in prsse\b|\bwhat should i do first\b|\bwhere do i start\b|\bhow to get started\b/, weight: 125 }
+                { re: /\binterested in prsse\b|\bwhat should i do first\b|\bwhere do i start\b|\bhow to (?:get started|start with prsse)\b|^(?:get started|getting started|new to prsse)$/, weight: 125 }
             ],
             keywords: ["interested", "first", "start", "begin"]
         },
@@ -636,10 +660,10 @@
             question: "Can I contact PRSSE if I have a question that is not answered on the website?",
             answer: "Absolutely. You can contact the PRSSE team by phone or email for information about programmes, admission, school visits, teacher training and other activities.",
             patterns: [
-                { re: /\bquestion\b.*\bnot\s+(?:answered|listed|available|covered|found)\b.*\b(?:website|site)\b/, weight: 130 },
+                { re: /\bquestion\b.*\bnot\s+(?:answered|listed|available|covered|found|on)\b.*\b(?:website|site)\b|\b(?:unlisted|unanswered)\s+questions?\b/, weight: 130 },
                 { re: /\bnot\s+answered\s+on\s+(?:the\s+)?(?:website|site)\b/, weight: 125 }
             ],
-            keywords: ["question", "not answered", "website", "contact"]
+            keywords: ["question", "not answered", "website", "contact", "unanswered"]
         },
         {
             id: "Q41",
@@ -648,7 +672,7 @@
             question: "Can I recommend PRSSE to my school or friends?",
             answer: "Yes. Students, parents and teachers are welcome to share information about PRSSE's programmes with others who may be interested in experiential science learning.",
             patterns: [
-                { re: /\b(?:recommend|refer|share)\s+prsse\b|\brecommend\b.*\b(?:school|friends)\b/, weight: 125 }
+                { re: /\b(?:recommend|refer|share)\b.*\b(?:prsse|to\s+(?:my\s+)?school|to\s+friends)\b/, weight: 125 }
             ],
             keywords: ["recommend", "refer", "friends", "share"]
         },
@@ -659,7 +683,7 @@
             question: "What is the best way to understand what PRSSE does?",
             answer: "Explore the programme details, photographs, event reports and student learning experiences on the website. You can also contact the centre to enquire about a visit and experience the learning environment firsthand.",
             patterns: [
-                { re: /\bbest way to understand\b|\bunderstand what prsse does\b/, weight: 125 }
+                { re: /\bbest way to understand\b|\bunderstand what prsse does\b|\bexperience\b.*\bfirsthand\b/, weight: 125 }
             ],
             keywords: ["best way", "understand", "firsthand", "experience"]
         },
@@ -670,8 +694,8 @@
             question: "What is the current admission schedule?",
             answer: "June 2026 - March 2027",
             patterns: [
-                { re: /^(?:admission schedule|current admission schedule|what is the admission schedule|when is admission)$/, weight: 125 },
-                { re: /\b(?:current\s+)?admission\s+schedule\b|\badmission\s+dates?\b/, weight: 115 }
+                { re: /^(?:admission schedule|current admission schedule|what is the admission schedule|when is admission|when does admission (?:open|start|begin)|admission window)$/, weight: 125 },
+                { re: /^(?!.*\b(?:event|summer camp|science fair|webinar)\b).*(?:\b(?:current\s+)?admission\s+(?:schedule|dates?|window)\b|\bwhen does admission (?:open|start|begin)\b)/, weight: 118 }
             ],
             keywords: ["current", "admission", "schedule", "dates"]
         },
@@ -683,7 +707,7 @@
             answer: "Pattern may vary every year, syllabus is of middle school science Maharashtra State Board and CBSE",
             patterns: [
                 { re: /^(?:syllabus|pattern|exam syllabus|entrance syllabus|entrance exam syllabus|exam pattern|entrance exam pattern|entrance pattern|syllabus and pattern)$/, weight: 125 },
-                { re: /\b(?:entrance\s+(?:exam(?:ination)?|test)\s+)?(?:syllabus|pattern)\b/, weight: 115 }
+                { re: /^(?!.*\b(?:school\s+(?:syllabus|visit)|curriculum\s+experiments?|experiments?\b.*\b(?:school|visit)|teachers?|raise|explorer|grade\s+\d+|class\s+\d+)\b).*\b(?:entrance\s+(?:exam(?:ination)?|test)\s+)?(?:syllabus|pattern)\b/, weight: 115 }
             ],
             keywords: ["syllabus", "pattern", "entrance", "examination", "cbse", "state board"]
         },
@@ -719,7 +743,7 @@
             question: "What safety measures and supervision are in place for laboratory activities?",
             answer: "All the sessions are conducted in the presence of the teacher only, no student can do anything with chemicals/instruments without the teacher's permission. All lab sessions are guided. Students wear aprons while working in the Chemistry Lab",
             patterns: [
-                { re: /\b(?:safety|safe|supervision|supervised|apron|aprons|chemicals?|instruments?)\b.*\b(?:lab|laboratory|activities|sessions?|measures?)\b|\b(?:safety\s+measures?|lab\s+safety|is the lab safe)\b|^(?:safety|supervision)$/, weight: 125 }
+                { re: /\b(?:safety|safe|supervision|supervised|apron|aprons|chemicals?|instruments?)\b.*\b(?:lab|laboratory|activities|sessions?|measures?|permission|children|students?)\b|\b(?:chemicals?\s+safety|safety\s+(?:measures?|rules?)|lab\s+safety|is the lab safe|safe for children)\b|^(?:safety|supervision)$/, weight: 125 }
             ],
             keywords: ["safety", "measures", "supervision", "aprons", "chemicals", "instruments"]
         },
@@ -763,7 +787,7 @@
             question: "How can schools and teachers collaborate with PRSSE?",
             answer: "Contact PRSSE office",
             patterns: [
-                { re: /\b(?:collaborate|collaboration|partner|partnership|tie\s*up|tie-up)\b.*\b(?:prsse|schools?|teachers?)\b|\b(?:schools?|teachers?)\b.*\bcollaborate\b/, weight: 125 }
+                { re: /\b(?:collaborate|collaboration|partner|partnership|tie\s*up|tie-up)\b.*\b(?:prsse|schools?|teachers?)\b|\b(?:schools?|teachers?)\b.*\bcollaborat\w*\b|^(?:collaborat\w*|partnership)$/, weight: 125 }
             ],
             keywords: ["collaborate", "collaboration", "partner", "partnership", "schools", "teachers"]
         },
@@ -808,23 +832,72 @@
             answer: "On website’s announcement section",
             patterns: [
                 { re: /\bwhere\b.*\b(?:find|check|get|see)\b.*\b(?:admission\s+notices?|notices?,?\s*forms?|admission\s+forms?|programme\s+updates?)\b/, weight: 125 },
-                { re: /\blatest\s+admission\s+notices?\b/, weight: 115 }
+                { re: /^(?:admission notices?|admission forms?|latest admission notices?|notices? and forms?|programme updates?)$|\blatest\s+admission\s+notices?\b/, weight: 120 }
             ],
             keywords: ["visitors", "latest", "admission notices", "forms", "updates"]
         }
     ];
 
     const curatedExactMap = new Map();
-    curatedQA.forEach(function (entry) {
+    const preparedCuratedQA = curatedQA.map(function (entry, index) {
         curatedExactMap.set(normalizeCuratedText(entry.question), entry);
+        const singleKeywords = new Set();
+        const phraseKeywords = [];
+        (entry.keywords || []).forEach(function (rawKw) {
+            const kw = normalizeCuratedText(rawKw);
+            if (!kw) return;
+            if (kw.indexOf(" ") >= 0) {
+                phraseKeywords.push(kw);
+            } else {
+                singleKeywords.add(kw);
+            }
+        });
+        return {
+            index: index,
+            entry: entry,
+            singleKeywords: singleKeywords,
+            phraseKeywords: phraseKeywords
+        };
     });
+    const curatedKeywordIndex = new Map();
+    preparedCuratedQA.forEach(function (prepared) {
+        prepared.singleKeywords.forEach(function (kw) {
+            if (!curatedKeywordIndex.has(kw)) {
+                curatedKeywordIndex.set(kw, []);
+            }
+            curatedKeywordIndex.get(kw).push(prepared.index);
+        });
+    });
+
+    function isContextualFollowUpQuery(rawQuery, normCurated) {
+        const raw = String(rawQuery || "").trim();
+        const norm = normCurated !== undefined ? normCurated : normalizeCuratedText(raw);
+        if (!norm) return false;
+        if (curatedExactMap.has(norm)) return false;
+
+        if (/^(?:and|also|what about|how about|more about|tell me more|explain(?:\s+(?:further|more|that|it|simply))?|what else|anything else|why)\b/.test(norm)) {
+            return true;
+        }
+        if (/^(?:how does|what is|explain)\s+the\s+(?:annual\s+|student\s+|laboratory\s+|lab\s+)?(?:programme|program|course|activity|event)\b/.test(norm)) {
+            return true;
+        }
+        if (/^(?:when|when is (?:it|this|that)|when does (?:it|this|that) start|where|where is (?:it|this|that)|duration|what is the duration|how long|how long is (?:it|this|that)|who can attend|who can join|who can apply|who can participate|how can i participate|how do i participate|how to participate|how can (?:they|we|a school) arrange(?:\s+(?:it|this|that))?|what happens next|what happens in (?:it|this|that)|is (?:it|this|that) useful|is (?:it|this|that) suitable|useful|suitable|last date|deadline|due date|closing date|submission date|when is the last date|what is the last date|can i call(?:\s+(?:before visiting|them))?|sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/.test(norm)) {
+            return true;
+        }
+
+        const withoutSafeClauses = norm
+            .replace(/\b(?:are|is|were|was)\s+there\b/g, " ")
+            .replace(/\b(?:question|something)\s+that\s+(?:is|isn't)\s+not\b/g, " ");
+        return /\b(?:it|its|this|that|they|them|here|these|those|same)\b/.test(withoutSafeClauses);
+    }
 
     function shouldBypassCuratedMatch(rawQuery, normCurated, context) {
         if (!normCurated) return true;
         if (/^(?:hi|hello|hey|good morning|good afternoon|good evening|namaste)$/.test(normCurated)) return true;
         if (/^(?:tell me more|more about(?: it| that| this)?|explain further|what else|anything else|why|can you explain that again|can you explain it simply)$/.test(normCurated)) return true;
-        if (/^(?:what is it all about|what exactly happens here|how does the programme work|what is the annual programme about|what about that|timings?)$/.test(normCurated)) return true;
-        if (/\b(?:unpublished|unlisted|not published|not listed|not on (?:the )?website)\b/.test(normCurated)) return true;
+        if (/^(?:what is it all about|what exactly happens here|how does the programme work|what is the annual programme about|what about that)$/.test(normCurated)) return true;
+        if (/\b(?:unpublished|not published|not listed)\b/.test(normCurated) ||
+            (/\b(?:unlisted|not on (?:the )?website)\b/.test(normCurated) && !/\bquestion\b/.test(normCurated))) return true;
 
         // Standalone abbreviations or explicit single-programme queries belong to Priority 2 programme details
         if (/^(?:laboratory training programme|laboratory exposure programme|what is (?:the )?(?:laboratory training programme|laboratory exposure programme))$/.test(normCurated)) {
@@ -842,10 +915,20 @@
             !/\b(?:stay updated|keep updated|get updates|where can visitors find)\b/.test(normCurated)) {
             return true;
         }
-        // Specific opening hours / visitor timing queries (not "visit before admission" or "school visit")
-        if ((/\b(?:opening hours|visiting hours|when can i visit|when is prsse open|open on (?:sunday|monday|tuesday|wednesday|thursday|friday|saturday))\b/.test(normCurated) ||
-            (/\btimings?\b/.test(normCurated) && !/\b(?:how much time|session duration|weekly|monthly)\b/.test(normCurated))) &&
+        // Specific opening / operating / visitor hours queries belong to Priority 2 visitor hours (not "visit before admission")
+        if (/\b(?:opening hours|operating hours|visiting hours|visitor timings?|centre timings?|center timings?|when can i visit|when is prsse open|open on (?:sunday|monday|tuesday|wednesday|thursday|friday|saturday))\b/.test(normCurated) &&
             !/\bbefore\s+(?:taking\s+)?admission\b/.test(normCurated)) {
+            return true;
+        }
+        // Named programme schedule queries (e.g. "LTP timings?", "Bose Explorer timing?") belong to Priority 2
+        const namedProgrammeInQuery = programmeAliases.some(function (item) {
+            return item.aliases.some(function (alias) {
+                const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+                return new RegExp("\\b" + escaped + "\\b").test(normCurated) ||
+                    new RegExp("\\b" + escaped + "\\b").test(String(rawQuery || "").toLowerCase());
+            });
+        });
+        if (namedProgrammeInQuery && /\b(?:timings?|schedule|duration|how long|sessions?|when)\b/.test(normCurated)) {
             return true;
         }
         // Specific entrance exam / application fee (₹50) belongs to Priority 2
@@ -866,20 +949,40 @@
         if (/\blep\b/.test(String(rawQuery || "").toLowerCase()) && !/\bltp\b/.test(String(rawQuery || "").toLowerCase()) && /\bwho can join\b/.test(normCurated)) {
             return true;
         }
-        // Contextual Priority 2 announcement/event/programme follow-ups
+        // Contextual Priority 3 announcement/event/programme follow-ups (strictly gated on incomplete/anaphoric follow-ups)
+        const isContextualFollowUp = isContextualFollowUpQuery(rawQuery, normCurated);
+        if (!isContextualFollowUp) {
+            return false;
+        }
         const lastTitle = normalizeCuratedText(context && context.lastTopic && context.lastTopic.title);
         const activeProgramme = normalizeCuratedText(context && context.programme);
         if (/\b(?:science fair|summer camp|webinar|notice|exhibition|vigyan jigyasa|seelab)\b/.test(lastTitle) &&
             /\b(?:useful|suitable|last date|deadline|participate|register|about|admission|when|timing|timings|date)\b/.test(normCurated)) {
             return true;
         }
-        if (/\bentrance exam(?:ination)?\b/.test(lastTitle) && /\b(?:fees?|cost|what about its fee|how much)\b/.test(normCurated)) {
+        if (/\bentrance exam(?:ination)?\b/.test(lastTitle) && /\b(?:fees?|cost|what about its fee|what is its fee|how much)\b/.test(normCurated)) {
             return true;
         }
         if (activeProgramme && /\b(?:it|its|this)\b/.test(normCurated) && /\b(?:subjects?|courses?|available for|class \d+|grade \d+)\b/.test(normCurated)) {
             return true;
         }
-        if (activeProgramme && !/\blaboratory training\b/.test(activeProgramme) && /^(?:admission|admissions)$/.test(normCurated)) {
+        if (activeProgramme && !/\blaboratory training\b/.test(activeProgramme) &&
+            /\b(?:who can attend|who can join|duration|how long)\b/.test(normCurated)) {
+            return true;
+        }
+        const isContextualTimingFollowUp = /^(?:what (?:is|are) (?:its |that )?timings?|what about (?:its |the |that )?timings?|when|when is it|schedule|duration)$/.test(normCurated);
+        const lastIntentOrAttr = context && (
+            context.lastPrimaryIntent ||
+            (context.lastTopic && (context.lastTopic.informationAttribute || context.lastTopic.intent))
+        );
+        const hasContextualEvent = Boolean(
+            /\b(?:science fair|summer camp|webinar|notice|exhibition|vigyan jigyasa|seelab|crash course|balvaidyanik|ganesha|competition|event)\b/.test(lastTitle) ||
+            (context && context.lastEvidence && context.lastEvidence[0] && ["event", "notice"].includes(context.lastEvidence[0].kind))
+        );
+        const hasContextualVisitor = ["LOCATION", "VISITORS", "CONTACT", "OPENING_HOURS"].includes(lastIntentOrAttr);
+        const hasContextualLab = lastIntentOrAttr === "SCHEDULE" ||
+            (lastIntentOrAttr === "ACTIVITIES" && /\b(?:lab|laboratory|core annual|explorer|training|exposure)\b/.test(lastTitle));
+        if (isContextualTimingFollowUp && (activeProgramme || hasContextualEvent || hasContextualVisitor || hasContextualLab)) {
             return true;
         }
         return false;
@@ -896,7 +999,10 @@
             return { entry: curatedExactMap.get(norm), score: 1000, matchType: "exact" };
         }
 
-        const session = context || {};
+        const isContextual = isContextualFollowUpQuery(raw, norm);
+        const session = isContextual
+            ? (context || {})
+            : { currentPage: context && context.currentPage };
         if (shouldBypassCuratedMatch(raw, norm, session)) {
             return null;
         }
@@ -914,16 +1020,18 @@
         const tokens = norm.split(/\s+/).filter(function (token) {
             return token.length > 1 && !curatedStopWords.has(token) && !curatedGenericTerms.has(token);
         });
-        const contextText = normalizeCuratedText([
-            session.programme,
-            session.lastTopic && session.lastTopic.title,
-            session.lastQuestion
-        ].filter(Boolean).join(" "));
+        const contextText = isContextual
+            ? normalizeCuratedText([
+                session.programme,
+                session.lastTopic && session.lastTopic.title,
+                session.lastQuestion
+            ].filter(Boolean).join(" "))
+            : "";
 
-        // Short contextual follow-up resolution
+        // Short contextual follow-up resolution (only when genuinely contextual/incomplete)
         const isShortQuery = tokens.length <= 3;
-        if (isShortQuery) {
-            if (/^(?:what about|and|how about)?\s*(?:which|what)\s+(?:grades?|class|classes)\b/.test(norm)) {
+        if (isContextual && isShortQuery) {
+            if (/^(?:what about|and|how about)\s+(?:(?:the|its|which|what)\s+)?(?:grades?|class|classes)\b|\b(?:which|what)\s+(?:grades?|classes?)\s+(?:for|in)\s+(?:it|that|this)\b/.test(norm)) {
                 if (/\braise\b/.test(contextText)) {
                     return null;
                 }
@@ -935,7 +1043,7 @@
                     matchType: "contextual-followup"
                 };
             }
-            if (/^(?:what about|and|how about)\s+(?:the\s+)?(?:fees?|cost|charges?)\b/.test(norm)) {
+            if (/^(?:what about|and|how about)\s+(?:the\s+|its\s+)?(?:fees?|cost|charges?)\b/.test(norm)) {
                 return {
                     entry: curatedQA.find(function (item) { return item.id === "Q21"; }),
                     score: 110,
@@ -956,7 +1064,7 @@
                     matchType: "contextual-followup"
                 };
             }
-            if (/^(?:how\s+(?:can|do)\s+(?:they|we|a\s+school)\s+arrange(?:\s+it)?|how\s+to\s+arrange(?:\s+it)?)\b/.test(norm) &&
+            if (/^(?:how\s+(?:can|do)\s+(?:they|we|a\s+school)\s+arrange(?:\s+(?:it|that|this))?|how\s+to\s+arrange(?:\s+(?:it|that|this))?)\b/.test(norm) &&
                 /\b(?:school|visit)\b/.test(contextText)) {
                 return {
                     entry: curatedQA.find(function (item) { return item.id === "Q27"; }),
@@ -964,7 +1072,7 @@
                     matchType: "contextual-followup"
                 };
             }
-            if (/^(?:where is it(?: located)?|what is the location)\b/.test(norm) &&
+            if (/^(?:where is it(?: located)?|what is (?:its|the) location)\b/.test(norm) &&
                 /\bprsse\b/.test(contextText)) {
                 return {
                     entry: curatedQA.find(function (item) { return item.id === "Q23"; }),
@@ -974,7 +1082,17 @@
             }
         }
 
-        const scored = curatedQA.map(function (entry) {
+        const tokenKeywordHits = new Map();
+        tokens.forEach(function (token) {
+            const indices = curatedKeywordIndex.get(token);
+            if (!indices) return;
+            indices.forEach(function (entryIndex) {
+                tokenKeywordHits.set(entryIndex, (tokenKeywordHits.get(entryIndex) || 0) + 1);
+            });
+        });
+
+        const scored = preparedCuratedQA.map(function (prepared) {
+            const entry = prepared.entry;
             let patternScore = 0;
             (entry.patterns || []).forEach(function (pattern) {
                 if (pattern.re.test(norm)) {
@@ -982,26 +1100,26 @@
                 }
             });
 
-            const entryKeywords = (entry.keywords || []).map(normalizeCuratedText);
-            const matchedKeywords = entryKeywords.filter(function (kw) {
-                return kw.indexOf(" ") >= 0
-                    ? norm.indexOf(kw) >= 0
-                    : tokens.indexOf(kw) >= 0;
+            let matchedCount = tokenKeywordHits.get(prepared.index) || 0;
+            prepared.phraseKeywords.forEach(function (kw) {
+                if (norm.indexOf(kw) >= 0) matchedCount += 1;
             });
-            const keywordScore = matchedKeywords.length >= 2
-                ? matchedKeywords.length * 22
-                : (matchedKeywords.length === 1 && tokens.length <= 2 ? 25 : 0);
+            const keywordScore = matchedCount >= 2
+                ? matchedCount * 22
+                : (matchedCount === 1 && tokens.length <= 2 ? 25 : 0);
 
             let contextBonus = 0;
-            if (entry.programme && session.programme &&
-                normalizeCuratedText(entry.programme) === normalizeCuratedText(session.programme)) {
-                contextBonus += 12;
-            }
-            if (entry.id === "Q26" && /\bschool\b/.test(contextText) && /\b(?:grades?|classes?)\b/.test(norm)) {
-                contextBonus += 25;
-            }
-            if (entry.id === "Q32" && /\b(?:teacher|raise)\b/.test(contextText) && /\b(?:not teach science|non-science|other)\b/.test(norm)) {
-                contextBonus += 20;
+            if (isContextual) {
+                if (entry.programme && session.programme &&
+                    normalizeCuratedText(entry.programme) === normalizeCuratedText(session.programme)) {
+                    contextBonus += 12;
+                }
+                if (entry.id === "Q26" && /\bschool\b/.test(contextText) && /\b(?:grades?|classes?)\b/.test(norm)) {
+                    contextBonus += 25;
+                }
+                if (entry.id === "Q32" && /\b(?:teacher|raise)\b/.test(contextText) && /\b(?:not teach science|non-science|other)\b/.test(norm)) {
+                    contextBonus += 20;
+                }
             }
 
             const total = patternScore + keywordScore + contextBonus;
@@ -1121,7 +1239,7 @@
             postalCode: "440010",
             phoneNumber: "+91 72498 11866",
             emailAddress: "prsscienceexploratory@gmail.com",
-            openingHours: "Tuesday to Sunday, 10:00 AM–6:00 PM",
+            openingHours: "Tuesday to Saturday, 12:00 AM–8:00 PM, and Sunday, 8:00 AM–2:00 PM",
             entranceExamFee: "The Laboratory Training Programme entrance exam fee is ₹50, payable online via UPI.",
             registrationProcess: "Online registration forms for selected PRSSE activities are listed on the Announcements page. Choose the form for your activity, then check its notice or contact PRSSE to confirm registration is still open.",
             feeStatus: "A current programme fee is not confirmed in the published information available here. Please contact PRSSE and mention the programme so the team can confirm the correct fee.",
@@ -1168,9 +1286,10 @@
                 : firstMatch(/\b(where|located|location|address|near|directions|reach)\b/));
             add("PHONE_NUMBER", firstMatch(/\b(phone|telephone|mobile|call|contact number|contact no|speak to someone|talk to someone)\b/));
             add("EMAIL_ADDRESS", firstMatch(/\b(email|e-mail|mail address)\b/));
-            add("OPENING_HOURS", registrationWindowQuestion
+            const unsupportedFacilityQuestion = /\b(seating|parking|wifi|cafeteria)\b/.test(text);
+            add("OPENING_HOURS", registrationWindowQuestion || unsupportedFacilityQuestion
                 ? null
-                : firstMatch(/\b(hours|opening|open|visiting hours|when can i (?:visit|come))\b/));
+                : firstMatch(/\b(hours|opening|open|operating hours|visiting hours|visitor timings?|centre timings?|center timings?|when can i (?:visit|come)|when is prsse open)\b/));
             add("REGISTRATION", firstMatch(/\b(register|registration|apply|application|admission|enrol|enroll|form|signup|sign up|sign-up)\b/));
             add("FEES", firstMatch(/\b(fee|fees|cost|price|charges|payment|amount|free|how much)\b/));
             const gradeEligibilityQuestion = /\b(?:what|which)\s+(?:grades?|classes?)\b/.test(text) &&
@@ -1179,7 +1298,8 @@
             add("ELIGIBILITY", firstMatch(/\b(eligible|eligibility|who can (?:join|attend|participate|apply)|qualify|qualifies|selection|selected|entrance exam)\b|(?:can|could|may)\b.{0,30}\b(?:join|attend)\b/) ||
                 (gradeEligibilityQuestion ? firstMatch(/\b(?:what|which)\s+(?:grades?|classes?)\b/) : null) ||
                 (availableForGradeQuestion ? firstMatch(/\b(?:available|open)\s+for\s+grade\s+\d+\b/) : null));
-            const asksProgrammeDetails = /\b(what|which|about|offer|offers|include|includes|available|learn|learning|activities|happen|details|tell|list)\b/.test(text);
+            const asksProgrammeDetails = /\b(about|offer|offers|include|includes|available|learn|learning|activities|happen|details|tell|list|overview)\b/.test(text) ||
+                (/\b(what|which)\b/.test(text) && !/\b(?:programme|program)\s+(?:fee|fees|cost|charges?|timing|timings|schedule|eligibility|admission|syllabus)\b/.test(text));
             add("PROGRAMME_DETAILS", asksProgrammeDetails && !asksAboutSubjects
                 ? firstMatch(/\b(programmes?|programs?|courses?|training|camps?|activities|laboratories|labs?)\b/)
                 : null);
@@ -1206,7 +1326,8 @@
                 context.lastPrimaryIntent ||
                 (context.lastTopic && (context.lastTopic.informationAttribute || context.lastTopic.intent))
             );
-            if (visitorTimingContext && /^\s*(?:what\s+(?:are|is)\s+(?:the\s+)?)?timings?\s*$/.test(text)) {
+            const explicitVisitorHoursQuery = /\b(opening hours|operating hours|visiting hours|visitor timings?|centre timings?|center timings?|when can i (?:visit|come)|when is prsse open)\b/.test(text);
+            if ((visitorTimingContext && /^\s*(?:what\s+(?:are|is)\s+(?:the\s+)?)?timings?\s*$/.test(text)) || explicitVisitorHoursQuery) {
                 for (let index = found.length - 1; index >= 0; index -= 1) {
                     if (found[index].intent === "SESSION_SCHEDULE") found.splice(index, 1);
                 }
@@ -1280,7 +1401,7 @@
                 SCHEDULE: queryAttributeTerms.SCHEDULE.concat(["how often", "weekly", "monthly"]),
                 ACTIVITIES: queryAttributeTerms.ACTIVITIES,
                 REGISTRATION: queryAttributeTerms.REGISTRATION.concat(["enrol", "enroll", "sign up"]),
-                OPENING_HOURS: ["opening hours", "visiting hours", "when is prsse open", "when can i visit"],
+                OPENING_HOURS: ["opening hours", "operating hours", "visiting hours", "visitor timings", "visitor timing", "centre timings", "centre timing", "center timings", "center timing", "when is prsse open", "when can i visit"],
                 FACILITIES: queryAttributeTerms.FACILITIES,
                 TEACHERS: queryAttributeTerms.TEACHERS,
                 CITIZENS: queryAttributeTerms.CITIZENS,
@@ -1293,8 +1414,8 @@
                 APPROACH: queryAttributeTerms.APPROACH
             };
             const priority = [
-                "APPROACH", "OBJECTIVES", "SUBJECTS", "ELIGIBILITY", "FEES", "SCHEDULE", "REGISTRATION",
-                "OPENING_HOURS", "LOCATION", "CONTACT", "FACILITIES", "VISITORS", "EVENTS",
+                "APPROACH", "OBJECTIVES", "SUBJECTS", "ELIGIBILITY", "FEES", "OPENING_HOURS", "SCHEDULE",
+                "REGISTRATION", "LOCATION", "CONTACT", "FACILITIES", "VISITORS", "EVENTS",
                 "PROGRAMMES", "TEACHERS", "CITIZENS", "ACTIVITIES", "ABOUT"
             ];
             if (/\bhow\b/.test(text) && /\b(teach|teaching|learn|learning|science)\b/.test(text)) {
@@ -1387,7 +1508,7 @@
                 ))
             );
             const genericTimingsQuestion = /\btimings?\b/.test(text) &&
-                !/\b(opening|visiting|visit|centre|center|laboratory|lab|programme|program|session|class|schedule|weekly|monthly)\b/.test(text) &&
+                !/\b(opening|operating|visiting|visit|visitor|centre|center|laboratory|lab|programme|program|session|class|schedule|weekly|monthly)\b/.test(text) &&
                 !this.extractEntities(query).programme &&
                 !hasActiveContextTopic;
             if (genericTimingsQuestion) {
@@ -1463,7 +1584,7 @@
             const hasSessionTopic = Boolean(session.lastTopic || session.lastEvidence && session.lastEvidence.length);
             const isShortEventTimeFollowUp = hasEventEvidenceContext && !session.programme &&
                 !(session.lastTopic && session.lastTopic.programme) &&
-                /^(?:when|when is it|date|dates|timing|timings|what is the timing|what are the timings|schedule|where|where is it)$/.test(text);
+                /^(?:when|when is it|date|dates|timing|timings|what is (?:the |its )?timing|what are the timings|what about (?:its |the )?timings?|schedule|where|where is it)$/.test(text);
             if (isShortEventTimeFollowUp) {
                 return {
                     state: "CONTEXT_RESOLVABLE",
@@ -1640,7 +1761,7 @@
                 return "The published " + (eventEntry.heading || eventEntry.title || "event notice") +
                     " does not specify a separate venue. PRSSE is located at " + chatbotEngine.facts.physicalAddress + ", " + chatbotEngine.facts.city + " – " + chatbotEngine.facts.postalCode + ".";
             }
-            if (/^(?:when|when is it|date|dates|timing|timings|what is the timing|what are the timings|schedule)$/.test(text) && evidence.length) {
+            if (/^(?:when|when is it|date|dates|timing|timings|what is (?:the |its )?timing|what are the timings|what about (?:its |the )?timings?|schedule)$/.test(text) && evidence.length) {
                 const wantsClockTime = /\b(?:timing|timings|schedule)\b/.test(text);
                 const eventEntry = (wantsClockTime && evidence.find(function (entry) {
                     return /\b\d{1,2}:\d{2}\s*(?:am|pm)\b/i.test(entry.text || "");
@@ -2499,7 +2620,7 @@
                 physicalAddress: /\b(Tarkunde Dharampeth High School|North Ambazari Road|Nagpur|440010|Shankar Nagar Metro Station)\b/i,
                 phoneNumber: /\+91\s*72498\s*11866/,
                 emailAddress: /\bprsscienceexploratory@gmail\.com\b/i,
-                openingHours: /\bTuesday to Sunday, 10:00 AM–6:00 PM\b/,
+                openingHours: /\bTuesday to Saturday, 12:00 AM–8:00 PM, and Sunday, 8:00 AM–2:00 PM\b/,
                 unverifiedFeeAmount: /(?:₹|Rs\.?\s*\d+|\bINR\s*\d+)/i
             };
             return requests.every(function (request, index) {
@@ -2533,7 +2654,7 @@
                         !/72498|Shankar Nagar|Nagpur|440010/i.test(part.text);
                 }
                 if (request.intent === "OPENING_HOURS") {
-                    return /Tuesday to Sunday, 10:00 AM–6:00 PM/.test(part.text) &&
+                    return /Tuesday to Saturday, 12:00 AM–8:00 PM, and Sunday, 8:00 AM–2:00 PM/.test(part.text) &&
                         !/72498|@|Shankar Nagar|Nagpur|440010/i.test(part.text);
                 }
                 return true;
@@ -2732,13 +2853,18 @@
             };
         },
         respond: function (query, context) {
+            const rawContext = context || {};
+            const isContextual = isContextualFollowUpQuery(query);
             const nextContext = Object.assign({
                 lastPrimaryIntent: null,
                 lastPrimaryFact: null,
                 activeTopic: null,
                 grade: null,
                 programme: null
-            }, context || {});
+            }, isContextual ? rawContext : {
+                currentPage: rawContext.currentPage,
+                knownTopics: rawContext.knownTopics
+            });
             const questionState = this.classifyQuestion(query, nextContext);
             if (questionState.state === "AMBIGUOUS") {
                 return {
@@ -3071,11 +3197,21 @@
                 answer: entry.answer
             };
         }),
+        isContextualFollowUpQuery: function (query, normCurated) {
+            return isContextualFollowUpQuery(query, normCurated);
+        },
         matchCuratedQA: function (query, context) {
             return matchCuratedQA(query, context);
         },
         answerWithPriority: function (query, context) {
-            const session = Object.assign({}, context || {});
+            const rawSession = Object.assign({}, context || {});
+            const isContextual = this.isContextualFollowUpQuery(query);
+            const session = isContextual
+                ? rawSession
+                : {
+                    currentPage: rawSession.currentPage,
+                    knownTopics: rawSession.knownTopics
+                };
             const curatedMatch = this.matchCuratedQA(query, session);
             if (curatedMatch) {
                 const entry = curatedMatch.entry;
@@ -4618,14 +4754,36 @@
         return chatbotEngine.adaptTone(text, emotionalCues, query);
     }
 
+    function resetTransientConversationState() {
+        conversationContext.lastQuestion = null;
+        conversationContext.lastAnswer = null;
+        conversationContext.lastTopic = null;
+        conversationContext.lastEvidence = [];
+        conversationContext.answeredEvidenceTopic = null;
+        conversationContext.answeredEvidenceIds = [];
+        conversationContext.grade = null;
+        conversationContext.programme = null;
+        conversationContext.activeTopic = null;
+        conversationContext.previousIntents = [];
+        conversationContext.lastPrimaryIntent = null;
+        conversationContext.lastPrimaryFact = null;
+    }
+
     function findAnswer(query) {
         conversationContext.knownTopics = Array.from(new Set(knowledge.map(function (entry) {
             return entry.heading;
         })));
-        const questionState = chatbotEngine.classifyQuestion(query, conversationContext);
-        const trace = diagnosticHook
-            ? chatbotEngine.createDiagnosticTrace(query, questionState, conversationContext)
-            : null;
+        if (!chatbotEngine.isContextualFollowUpQuery(query)) {
+            resetTransientConversationState();
+        }
+        const curatedMatch = chatbotEngine.matchCuratedQA(query, conversationContext);
+        let questionState = null;
+        let trace = null;
+        function buildTrace(state) {
+            return diagnosticHook
+                ? chatbotEngine.createDiagnosticTrace(query, state, conversationContext)
+                : null;
+        }
         function finish(answer, executionPath, compositionPath, extra) {
             if (trace) {
                 trace.executionPath = executionPath;
@@ -4657,9 +4815,16 @@
                 })
             };
         }
-        const curatedMatch = chatbotEngine.matchCuratedQA(query, conversationContext);
         if (curatedMatch) {
             const curatedEntry = curatedMatch.entry;
+            trace = buildTrace({
+                state: "CLEAR_INTENT",
+                intent: curatedEntry.informationAttribute || "CURATED_QA",
+                intentConfidence: 1,
+                contextReferenceConfidence: 1,
+                retrievalRelevance: 1,
+                factVerification: true
+            });
             const understanding = understandQuestion(query);
             updateConversationContext(understanding);
             if (curatedEntry.programme) {
@@ -4689,6 +4854,8 @@
                 selectedEvidenceIds: [curatedEntry.id]
             });
         }
+        questionState = chatbotEngine.classifyQuestion(query, conversationContext);
+        trace = buildTrace(questionState);
         const isVagueStandalone = /\b(it|this|that|they|them|here|all|more|else)\b/i.test(query) ||
             !/[a-z0-9]{3,}/i.test(query);
         const allowKeywordKnowledgeSearch = questionState.state === "AMBIGUOUS" &&
@@ -4704,7 +4871,7 @@
             questionState.state === "CONTEXT_RESOLVABLE" && !questionState.expansionRequest ||
             questionState.state === "UNKNOWN_INFORMATION")) {
             if (questionState.state === "CONTEXT_RESOLVABLE" &&
-                /^(?:when|when is it|date|dates|timing|timings|what is the timing|what are the timings|schedule)$/.test(chatbotEngine.normalize(query))) {
+                /^(?:when|when is it|date|dates|timing|timings|what is (?:the |its )?timing|what are the timings|what about (?:its |the )?timings?|schedule)$/.test(chatbotEngine.normalize(query))) {
                 const lastQuestionKeywords = tokenize(cleanText(conversationContext.lastQuestion || "").toLowerCase()).filter(function (word) {
                     return word.length > 2 && !stopWords.has(word) && !["prsse", "tell", "programme", "program", "upcoming", "date", "timing"].includes(word);
                 });
