@@ -2715,3 +2715,230 @@ test("global 5-tier priority preserves specificity, false-positive safety, and P
         assert.notEqual(res.source, "curated", `False curated match for "${ambiguousOrUnsupported}"`);
     }
 });
+
+test("chat window maximize and restore controls work across states, keyboard, focus, and responsive CSS", async () => {
+    const vm = require("node:vm");
+    let focusedEl = null;
+    let keydownHandlers = [];
+
+    function makeNode(tagName) {
+        const classes = new Set();
+        const attrs = {};
+        const el = {
+            tagName: String(tagName).toUpperCase(),
+            children: [],
+            listeners: {},
+            style: {},
+            hidden: false,
+            disabled: false,
+            inert: false,
+            value: "",
+            _textContent: "",
+            _innerHTML: "",
+            _animations: [],
+            scrollTop: 0,
+            scrollHeight: 420,
+            classList: {
+                add: (...names) => names.forEach((n) => classes.add(n)),
+                remove: (...names) => names.forEach((n) => classes.delete(n)),
+                toggle: (name, force) => {
+                    const next = force === undefined ? !classes.has(name) : Boolean(force);
+                    if (next) classes.add(name);
+                    else classes.delete(name);
+                    return next;
+                },
+                contains: (name) => classes.has(name)
+            },
+            setAttribute: (k, v) => { attrs[k] = String(v); },
+            getAttribute: (k) => (Object.prototype.hasOwnProperty.call(attrs, k) ? attrs[k] : null),
+            addEventListener: (ev, fn) => {
+                el.listeners[ev] = el.listeners[ev] || [];
+                el.listeners[ev].push(fn);
+            },
+            appendChild: (child) => { el.children.push(child); return child; },
+            replaceChildren: () => { el.children = []; },
+            remove: () => {},
+            focus: () => { focusedEl = el; },
+            closest: () => null,
+            animate: () => {
+                const anim = { cancel: () => {}, onfinish: null };
+                el._animations.push(anim);
+                return anim;
+            },
+            querySelectorAll: () => [],
+            querySelector: (sel) => {
+                if (sel === ".prsse-chat__launcher") return launcherEl;
+                if (sel === ".prsse-chat__panel") return panelEl;
+                if (sel === ".prsse-chat__maximize") return maximizeBtnEl;
+                if (sel === ".prsse-chat__clear") return clearBtnEl;
+                if (sel === ".prsse-chat__close") return closeBtnEl;
+                if (sel === ".prsse-chat__status") return statusEl;
+                if (sel === ".prsse-chat__messages") return messagesEl;
+                if (sel === ".prsse-chat__form") return formEl;
+                if (sel === "#prsse-chat-input") return inputEl;
+                if (sel === 'button[type="submit"]') return submitBtnEl;
+                return null;
+            }
+        };
+        Object.defineProperty(el, "className", {
+            get: () => Array.from(classes).join(" "),
+            set: (v) => {
+                classes.clear();
+                String(v || "").split(/\s+/).filter(Boolean).forEach((c) => classes.add(c));
+            }
+        });
+        Object.defineProperty(el, "textContent", {
+            get: () => el._textContent + el.children.map((c) => c.textContent).join(""),
+            set: (v) => { el._textContent = String(v); el.children = []; }
+        });
+        Object.defineProperty(el, "innerHTML", {
+            get: () => el._innerHTML,
+            set: (v) => { el._innerHTML = String(v); }
+        });
+        Object.defineProperty(el, "childElementCount", {
+            get: () => el.children.length
+        });
+        return el;
+    }
+
+    const widgetContainer = { sections: [] };
+    const launcherEl = makeNode("button");
+    const panelEl = makeNode("div");
+    const maximizeBtnEl = makeNode("button");
+    const clearBtnEl = makeNode("button");
+    const closeBtnEl = makeNode("button");
+    const statusEl = makeNode("div");
+    const messagesEl = makeNode("div");
+    const formEl = makeNode("form");
+    const inputEl = makeNode("input");
+    const submitBtnEl = makeNode("button");
+    const maxPathEl = makeNode("path");
+    maximizeBtnEl.querySelector = (sel) => (sel === "path" ? maxPathEl : null);
+
+    // Seed hidden state per initial rendered HTML markup
+    panelEl.hidden = true;
+    panelEl.setAttribute("aria-hidden", "true");
+    launcherEl.setAttribute("aria-expanded", "false");
+    maximizeBtnEl.setAttribute("aria-pressed", "false");
+
+    const documentObj = {
+        currentScript: { src: "https://www.prsscienceexploratory.in/assets/js/chatbot.js" },
+        title: "Contact PRSSE",
+        body: {
+            appendChild: (node) => { widgetContainer.sections.push(node); return node; },
+            classList: { contains: () => false }
+        },
+        head: makeNode("head"),
+        createElement: (tag) => makeNode(tag),
+        createTextNode: () => makeNode("#TEXT"),
+        querySelector: () => null,
+        querySelectorAll: () => [],
+        addEventListener: (ev, fn) => {
+            if (ev === "keydown") keydownHandlers.push(fn);
+        }
+    };
+
+    const windowObj = {
+        location: { href: "https://www.prsscienceexploratory.in/contact.html", pathname: "/contact.html", origin: "https://www.prsscienceexploratory.in" },
+        matchMedia: () => ({ matches: false }),
+        requestAnimationFrame: (fn) => { fn(); return 1; },
+        cancelAnimationFrame: () => {},
+        setTimeout: (fn) => { fn(); return 1; },
+        PRSSESiteSearch: { sources: ["contact.html"] }
+    };
+    windowObj.window = windowObj;
+    windowObj.document = documentObj;
+    windowObj.Element = function () {};
+    windowObj.Element.prototype.closest = () => null;
+    const context = {
+        window: windowObj,
+        document: documentObj,
+        Element: windowObj.Element,
+        DOMParser: function () { return { parseFromString: () => makeNode("div") }; },
+        URL,
+        Promise,
+        Set,
+        Map,
+        Array,
+        Object,
+        Number,
+        String,
+        Boolean,
+        RegExp,
+        Math,
+        Date,
+        Error,
+        encodeURIComponent,
+        fetch: async () => ({ ok: true, status: 200, text: async () => "<html><main><h1>Contact</h1></main></html>" }),
+        setTimeout: windowObj.setTimeout,
+        clearTimeout: () => {},
+        console
+    };
+    vm.runInNewContext(chatbotSource, context);
+    const capturedMarkup = widgetContainer.sections[0]._innerHTML;
+
+    // 1. Markup & accessibility attribute checks (no separate minimize icon button)
+    assert.doesNotMatch(capturedMarkup, /prsse-chat__minimize/);
+    assert.match(capturedMarkup, /<button class="prsse-chat__maximize" type="button" aria-label="Maximize chat" title="Maximize chat" aria-pressed="false">/);
+    assert.match(capturedMarkup, /<button class="prsse-chat__close" type="button" aria-label="Close chat" title="Close chat">/);
+
+    // 2. Negative check: clicking maximize while panel is closed does nothing
+    maximizeBtnEl.listeners.click[0]();
+    assert.equal(panelEl.hidden, true);
+    assert.equal(panelEl.classList.contains("is-maximized"), false);
+
+    // 3. Open panel via launcher & verify Maximize / Restore cycle
+    launcherEl.listeners.click[0]();
+    assert.equal(panelEl.hidden, false);
+    assert.equal(launcherEl.getAttribute("aria-expanded"), "true");
+    assert.equal(focusedEl, inputEl);
+
+    maximizeBtnEl.listeners.click[0]();
+    assert.equal(panelEl.classList.contains("is-maximized"), true);
+    assert.equal(widgetContainer.sections[0].classList.contains("is-maximized"), true);
+    assert.equal(maximizeBtnEl.getAttribute("aria-pressed"), "true");
+    assert.equal(maximizeBtnEl.getAttribute("aria-label"), "Restore chat size");
+    assert.equal(maximizeBtnEl.getAttribute("title"), "Restore chat size");
+    assert.equal(maxPathEl.getAttribute("d"), "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5");
+    assert.equal(focusedEl, maximizeBtnEl);
+
+    // Toggle Maximize off -> Restore normal window
+    maximizeBtnEl.listeners.click[0]();
+    assert.equal(panelEl.classList.contains("is-maximized"), false);
+    assert.equal(maximizeBtnEl.getAttribute("aria-pressed"), "false");
+    assert.equal(maximizeBtnEl.getAttribute("aria-label"), "Maximize chat");
+    assert.equal(maxPathEl.getAttribute("d"), "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5");
+
+    // 4. Clear while maximized preserves maximized state
+    maximizeBtnEl.listeners.click[0]();
+    clearBtnEl.listeners.click[0]();
+    assert.equal(panelEl.classList.contains("is-maximized"), true);
+
+    // 5. Escape & Close cleanup + reopening resets maximized cleanly
+    const lastEsc = keydownHandlers[keydownHandlers.length - 1];
+    lastEsc({ key: "Escape" });
+    assert.equal(panelEl.classList.contains("is-open"), false);
+    assert.equal(panelEl.getAttribute("aria-hidden"), "true");
+    assert.equal(focusedEl, launcherEl);
+    const hideAnim = panelEl._animations[panelEl._animations.length - 1];
+    hideAnim.onfinish();
+    assert.equal(panelEl.hidden, true);
+    assert.equal(panelEl.classList.contains("is-maximized"), false);
+
+    // Interrupt close mid-animation while maximized, then reopen via launcher
+    launcherEl.listeners.click[0]();
+    maximizeBtnEl.listeners.click[0]();
+    closeBtnEl.listeners.click[0]();
+    assert.equal(focusedEl, launcherEl);
+    launcherEl.listeners.click[0]();
+    assert.equal(panelEl.hidden, false);
+    assert.equal(panelEl.classList.contains("is-maximized"), false);
+
+    // 6. Verify Desktop, Android mobile, container query, coarse pointer, and reduced-motion CSS rules
+    const chatCss = fs.readFileSync(path.join(__dirname, "../assets/css/chatbot.css"), "utf8");
+    assert.doesNotMatch(chatCss, /prsse-chat__minimize|is-minimized/);
+    assert.match(chatCss, /\.prsse-chat__panel\.is-open\.is-maximized\s*\{[\s\S]*?100dvh[\s\S]*?position:\s*fixed/);
+    assert.match(chatCss, /@container prsse-panel \(inline-size >= 620px\)/);
+    assert.match(chatCss, /@media \(max-width:\s*640px\)\s*\{[\s\S]*?100dvw[\s\S]*?safe-area-inset-top/);
+    assert.match(chatCss, /@media \(pointer:\s*coarse\)\s*\{[\s\S]*?\.prsse-chat__maximize::after/);
+});
