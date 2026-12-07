@@ -3659,7 +3659,8 @@
         '<div class="prsse-chat__brand"><span class="prsse-chat__avatar" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3Z"></path><path d="M19 3v4m-2-2h4M5 16v5m-2.5-2.5h5"></path></svg></span><div><h2 id="prsse-chat-title">Ask PRSSE</h2><p>Your PRSSE intelligence guide</p></div></div>',
         '    <div class="prsse-chat__header-actions">',
         '      <button class="prsse-chat__clear" type="button" aria-label="Clear chat" title="Clear chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3"></path></svg></button>',
-        '      <button class="prsse-chat__close" type="button" aria-label="Close chat">×</button>',
+        '      <button class="prsse-chat__maximize" type="button" aria-label="Maximize chat" title="Maximize chat" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg></button>',
+        '      <button class="prsse-chat__close" type="button" aria-label="Close chat" title="Close chat">×</button>',
         '    </div>',
         '  </header>',
         '  <div class="prsse-chat__status" data-online="busy" aria-live="polite">Getting your guide ready…</div>',
@@ -3681,6 +3682,7 @@
 
     const launcher = widget.querySelector(".prsse-chat__launcher");
     const panel = widget.querySelector(".prsse-chat__panel");
+    const maximizeButton = widget.querySelector(".prsse-chat__maximize");
     const closeButton = widget.querySelector(".prsse-chat__close");
     const clearButton = widget.querySelector(".prsse-chat__clear");
     const status = widget.querySelector(".prsse-chat__status");
@@ -3690,6 +3692,7 @@
     const submitButton = form.querySelector('button[type="submit"]');
     let panelAnimation;
     let panelOpenFrame;
+    let isMaximized = false;
     let conversationVersion = 0;
     const welcomeMessage = "Hey there! 👋 Welcome to Ask PRSSE.\nCurious about our programmes, admissions, fees, timings or events? Just ask me anything — even a quick keyword works.\nI'm happy to help!\n\n**Not sure where to begin? Try one of the suggested questions below.**";
     const conversationContext = {
@@ -3718,12 +3721,37 @@
         messages.scrollTop = messages.scrollHeight;
     }
 
+    function syncWindowState() {
+        widget.classList.toggle("is-maximized", isMaximized);
+        panel.classList.toggle("is-maximized", isMaximized);
+        if (!maximizeButton) return;
+        const label = isMaximized ? "Restore chat size" : "Maximize chat";
+        maximizeButton.setAttribute("aria-pressed", String(isMaximized));
+        maximizeButton.setAttribute("aria-label", label);
+        maximizeButton.setAttribute("title", label);
+        const iconPath = maximizeButton.querySelector && maximizeButton.querySelector("path");
+        if (iconPath && iconPath.setAttribute) {
+            iconPath.setAttribute("d", isMaximized
+                ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"
+                : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5");
+        }
+    }
+
+    function setMaximized(maximized) {
+        if (panel.hidden && maximized) return;
+        isMaximized = Boolean(maximized);
+        syncWindowState();
+        scrollMessages();
+    }
+
     function setOpen(open) {
         launcher.classList.toggle("is-open", open);
         launcher.setAttribute("aria-expanded", String(open));
         launcher.setAttribute("aria-label", open ? "Close Ask PRSSE" : "Open Ask PRSSE");
 
         if (open) {
+            isMaximized = false;
+            syncWindowState();
             if (panelAnimation) {
                 panelAnimation.onfinish = null;
                 panelAnimation.cancel();
@@ -3817,6 +3845,8 @@
                 panelAnimation = null;
             }
             if (!open && panel.getAttribute("aria-hidden") === "true") {
+                isMaximized = false;
+                syncWindowState();
                 panel.hidden = true;
                 // Keep the conversation in memory when the panel is closed.
                 // A full page refresh creates a fresh widget and welcome message.
@@ -5484,6 +5514,12 @@
     launcher.addEventListener("click", function () {
         setOpen(launcher.getAttribute("aria-expanded") !== "true");
     });
+    if (maximizeButton) {
+        maximizeButton.addEventListener("click", function () {
+            setMaximized(!isMaximized);
+            maximizeButton.focus();
+        });
+    }
     closeButton.addEventListener("click", function () {
         setOpen(false);
         launcher.focus();
