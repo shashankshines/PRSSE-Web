@@ -2741,7 +2741,7 @@
                     part = {
                         intent: request.intent,
                         factTypes: ["publishedEvent"],
-                        text: "For current event dates and availability, check the PRSSE Events, Announcements, and Notices pages. Some listings are time-sensitive, so confirm the details before making plans."
+                        text: "For current event dates and availability, check the PRSSE Events and Announcements pages. Some listings are time-sensitive, so confirm the details before making plans."
                     };
                 } else if (request.intent === "TEACHER_PROGRAMMES") {
                     part = {
@@ -3280,6 +3280,9 @@
     if (!currentScript || !currentScript.src) {
         return;
     }
+    if (/(?:^|\/)notices(?:\.html)?\/?$/i.test(window.location && window.location.pathname || "")) {
+        return;
+    }
     const diagnosticHook = window.__PRSSE_CHATBOT_TEST_MODE__ === true &&
         typeof window.__PRSSE_CHATBOT_DIAGNOSTIC_HOOK__ === "function"
         ? window.__PRSSE_CHATBOT_DIAGNOSTIC_HOOK__
@@ -3301,7 +3304,6 @@
         "great-minds.html",
         "news_and_media.html",
         "announcements.html",
-        "notices.html",
         "events.html",
         "webinars.html",
         "success-stories.html",
@@ -4377,10 +4379,9 @@
 
         if (/\b(when|date|schedule|admission|admissions|enrol|enrolment|enroll|enrollment|registration|register|fee|fees|cost|price|seat|seats|capacity)\b/.test(normalized)) {
             return {
-                text: "Dates, fees, deadlines, and seat availability can change, and some date-specific PRSSE notices may have passed. I can’t confirm a current schedule from those listings. Please check the latest Announcements and Notices or contact PRSSE at +91 72498 11866 or prsscienceexploratory@gmail.com.",
+                text: "Dates, fees, deadlines, and seat availability can change, and some date-specific PRSSE announcements may have passed. I can’t confirm a current schedule from those listings. Please check the latest Announcements or contact PRSSE at +91 72498 11866 or prsscienceexploratory@gmail.com.",
                 sources: [
                     { title: "Announcements", url: new URL("announcements.html", siteRoot).href },
-                    { title: "Notices", url: new URL("notices.html", siteRoot).href },
                     { title: "Contact PRSSE", url: new URL("contact.html", siteRoot).href }
                 ]
             };
@@ -4416,11 +4417,10 @@
 
         if (/\b(events?|happenings?)\b/.test(normalized)) {
             return {
-                text: "The PRSSE Events and Announcements pages cover science activities, workshops, webinars, competitions, school and college visits, and programme updates. For dated listings and registration details, check the latest Announcements and Notices pages.",
+                text: "The PRSSE Events and Announcements pages cover science activities, workshops, webinars, competitions, school and college visits, and programme updates. For dated listings and registration details, check the latest Events and Announcements pages.",
                 sources: [
                     { title: "Events", url: new URL("events.html", siteRoot).href },
-                    { title: "Announcements", url: new URL("announcements.html", siteRoot).href },
-                    { title: "Notices", url: new URL("notices.html", siteRoot).href }
+                    { title: "Announcements", url: new URL("announcements.html", siteRoot).href }
                 ]
             };
         }
@@ -4765,17 +4765,17 @@
         if (!latest) {
             return {
                 text: "I couldn’t find a confirmed start date for " + topic +
-                    " in the related published information. Please check the latest Notices or contact PRSSE.",
-                sources: [{ title: "Notices", url: new URL("notices.html", siteRoot).href }]
+                    " in the related published information. Please check the latest Announcements or contact PRSSE.",
+                sources: [{ title: "Announcements", url: new URL("announcements.html", siteRoot).href }]
             };
         }
         const dateHasPassed = latest.timestamp < new Date().setHours(0, 0, 0, 0);
         return {
-            text: "The published notice “" + source.heading + "” lists " + latest.date +
+            text: "The published announcement “" + source.heading + "” lists " + latest.date +
                 " as the start date for related batches." +
                 (dateHasPassed
-                    ? " That date has passed, so I can’t confirm the current intake’s start date. Please check the latest Notices or contact PRSSE."
-                    : " Please check the latest notice to confirm the current intake details."),
+                    ? " That date has passed, so I can’t confirm the current intake’s start date. Please check the latest Announcements or contact PRSSE."
+                    : " Please check the latest announcement to confirm the current intake details."),
             sources: [{ title: source.heading || source.title, url: source.url }]
         };
     }
