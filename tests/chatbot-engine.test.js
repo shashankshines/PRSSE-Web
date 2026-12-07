@@ -2000,16 +2000,20 @@ test("real 16-HTML-page browser E2E suite verifies custom keywords, contextual T
         },
         fetch: async (urlStr) => {
             const pageName = String(urlStr).split("/").pop().split("?")[0] || "index.html";
+            fetchedPages.push(pageName);
             const filePath = path.join(rootDir, pageName);
             const html = fs.readFileSync(filePath, "utf8");
             return { ok: true, status: 200, text: async () => html };
         }
     };
+    const fetchedPages = [];
     windowObj.window = windowObj;
     vm.runInNewContext(chatbotSource, sandbox);
 
-    // Wait for async page indexing across all 16 HTML pages
+    // Wait for async page indexing across all 15 indexed HTML pages (excluding notices.html)
     await new Promise((resolve) => setImmediate(resolve));
+    assert.ok(!fetchedPages.includes("notices.html"), "notices.html must be excluded from chatbot page indexing");
+    assert.ok(fetchedPages.includes("announcements.html"), "announcements.html must still be indexed");
 
     // Verify UI subtitle, welcome greeting (including bold prompt), and safe DOM rendering
     assert.ok(sectionWidgetEl);
@@ -2091,9 +2095,9 @@ test("real 16-HTML-page browser E2E suite verifies custom keywords, contextual T
     resetChat();
     await ask("Tell me about LTP.");
     await ask("How do I apply for admission?");
-    assert.match((await ask("Tell me about the Science Fair.")).textContent, /Science Fair 2026/i);
-    assert.match((await ask("When?")).textContent, /May 15 to June 30, 2026|May 1, 2026/);
-    assert.match((await ask("What about its timing?")).textContent, /May 15 to June 30, 2026|June 2026/);
+    assert.match((await ask("Tell me about Summer Camp.")).textContent, /Summer Camp/i);
+    assert.match((await ask("When?")).textContent, /June 7, 2026|June 15, 2026|2:00 PM/i);
+    assert.match((await ask("What about its timing?")).textContent, /June 7, 2026|June 15, 2026|2:00 PM/i);
     assert.match((await ask("Where?")).textContent, /Gandhi Sagar|Nagpur/);
 
     resetChat();
@@ -2231,7 +2235,10 @@ test("real 16-HTML-page browser E2E suite verifies custom keywords, contextual T
         ["Scholarship?", (text) => assert.strictEqual(text, "Yes")],
         ["Opening hours?", (text) => assert.strictEqual(text, "PRSSE is open Tuesday to Saturday, 12:00 AM–8:00 PM, and Sunday, 8:00 AM–2:00 PM.")],
         ["Science subjects?", (text) => assert.strictEqual(text, "Students can explore Physics, Chemistry, Biology, Astronomy, Mathematics, Electronics, Technology and Design Thinking through various programmes and activities.")],
-        ["Science Fair?", (text) => assert.match(text, /Science Fair 2026/i)],
+        ["Science Fair?", (text) => {
+            assert.match(text, /events|science shows|olympiad/i);
+            assert.doesNotMatch(text, /May 15 to June 30, 2026/);
+        }],
         ["What happens in the laboratory?", (text) => assert.match(text, /lab programmes are designed for students to learn by doing|perform experiments/i)]
     ];
     const renderedText = (bubble) => ((bubble.children || []).map((c) => c.textContent).join(" ") || bubble.textContent)
@@ -2248,7 +2255,7 @@ test("real 16-HTML-page browser E2E suite verifies custom keywords, contextual T
     for (const seedPrompt of [
         "Tell me about the Laboratory Training Programme.",
         "What is RAISE?",
-        "Tell me about the Science Fair.",
+        "Tell me about Summer Camp.",
         "What are PRSSE’s opening hours?",
         "Where is PRSSE located?"
     ]) {
@@ -2941,4 +2948,80 @@ test("chat window maximize and restore controls work across states, keyboard, fo
     assert.match(chatCss, /@container prsse-panel \(inline-size >= 620px\)/);
     assert.match(chatCss, /@media \(max-width:\s*640px\)\s*\{[\s\S]*?100dvw[\s\S]*?safe-area-inset-top/);
     assert.match(chatCss, /@media \(pointer:\s*coarse\)\s*\{[\s\S]*?\.prsse-chat__maximize::after/);
+});
+
+test("notices.html is excluded from chatbot loader, widget initialization, indexing, and links", () => {
+    const vm = require("node:vm");
+
+    // 1. script.js loader must NOT inject chatbot.js on notices.html, while still loading on active pages
+    function runLoader(pathname) {
+        const appended = [];
+        const win = {
+            location: { pathname: pathname, origin: "https://www.prsscienceexploratory.in" },
+            addEventListener: () => {}
+        };
+        win.window = win;
+        const doc = {
+            currentScript: { src: "https://www.prsscienceexploratory.in/assets/js/script.js" },
+            readyState: "loading",
+            head: { appendChild: (el) => appended.push(el) },
+            body: { appendChild: () => {} },
+            createElement: (tag) => ({ tagName: tag, setAttribute: () => {}, classList: { contains: () => false, add: () => {}, toggle: () => {} } }),
+            addEventListener: () => {},
+            querySelector: () => null,
+            querySelectorAll: () => []
+        };
+        win.document = doc;
+        const sb = {
+            window: win,
+            document: doc,
+            URL,
+            Date,
+            Error,
+            Object,
+            Array,
+            Set,
+            console,
+            setTimeout: () => 1,
+            clearTimeout: () => {}
+        };
+        const loaderOnly = loaderSource.split("\n").slice(0, 2).join("\n");
+        vm.runInNewContext(loaderOnly, sb);
+        return { appended, loaderAdded: Boolean(win.PRSSEChatbotLoaderAdded) };
+    }
+
+    const noticesLoad = runLoader("/notices.html");
+    assert.equal(noticesLoad.appended.length, 0);
+    assert.equal(noticesLoad.loaderAdded, false);
+
+    const announcementsLoad = runLoader("/announcements.html");
+    assert.equal(announcementsLoad.appended.length, 1);
+    assert.match(announcementsLoad.appended[0].src, /assets\/js\/chatbot\.js$/);
+    assert.equal(announcementsLoad.loaderAdded, true);
+
+    // 2. Direct load guard: chatbot.js itself refuses to mount widget on notices.html
+    const appendedOnNotices = [];
+    const noticesDoc = {
+        currentScript: { src: "https://www.prsscienceexploratory.in/assets/js/chatbot.js" },
+        head: { appendChild: () => {} },
+        body: { appendChild: (el) => appendedOnNotices.push(el) },
+        createElement: () => ({ setAttribute: () => {}, style: {} }),
+        querySelector: () => null,
+        querySelectorAll: () => []
+    };
+    const noticesWin = {
+        location: { href: "https://www.prsscienceexploratory.in/notices.html", pathname: "/notices.html", origin: "https://www.prsscienceexploratory.in" },
+        matchMedia: () => ({ matches: false })
+    };
+    noticesWin.window = noticesWin;
+    noticesWin.document = noticesDoc;
+    vm.runInNewContext(chatbotSource, { window: noticesWin, document: noticesDoc, URL, Set, Map, Array, Object, Promise, console });
+    assert.equal(appendedOnNotices.length, 0);
+
+    // 3. Policy and source links must not point visitors to notices.html
+    assert.doesNotMatch(chatbotSource, /url:\s*new URL\(["']notices\.html["']/);
+    const eventsPolicy = engine.composePolicyAnswer([{ intent: "EVENTS" }], {});
+    assert.ok(eventsPolicy && eventsPolicy.text);
+    assert.match(eventsPolicy.text, /Events and Announcements pages/i);
+    assert.doesNotMatch(eventsPolicy.text, /\bNotices\b/);
 });
