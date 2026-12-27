@@ -3025,3 +3025,325 @@ test("notices.html is excluded from chatbot loader, widget initialization, index
     assert.match(eventsPolicy.text, /Events and Announcements pages/i);
     assert.doesNotMatch(eventsPolicy.text, /\bNotices\b/);
 });
+
+test("landing announcement modal markup, poster asset, accessibility, and responsive CSS rules", () => {
+    const indexPath = path.join(__dirname, "../index.html");
+    const html = fs.readFileSync(indexPath, "utf8");
+    const mainCloseIdx = html.lastIndexOf("</main>");
+    const dialogIdx = html.indexOf('<dialog id="prsseAnnouncementDialog"');
+    assert.ok(mainCloseIdx > 0 && dialogIdx > mainCloseIdx, "Modal dialog should sit outside <main>");
+
+    const dialogTagMatch = html.match(/<dialog\b[^>]*id="prsseAnnouncementDialog"[^>]*>/);
+    assert.ok(dialogTagMatch);
+    assert.match(dialogTagMatch[0], /\bclosedby="any"/);
+    assert.match(dialogTagMatch[0], /\baria-labelledby="prsseAnnouncementTitle"/);
+    assert.doesNotMatch(dialogTagMatch[0], /\brole="dialog"|\baria-modal=/);
+
+    assert.match(html, /<h2 id="prsseAnnouncementTitle"[^>]*>[\s\S]*?Homi Bhabha[\s\S]*?<\/h2>/);
+    assert.match(html, /<button type="button" id="prsseAnnouncementClose"[^>]*aria-label="Close announcement"/);
+    assert.match(html, /<img src="assets\/images\/homi-bhabha-phase2-2026-27\.webp"[\s\S]*?width="2000" height="1325"[\s\S]*?fetchpriority="high"/);
+
+    const posterPath = path.join(__dirname, "../assets/images/homi-bhabha-phase2-2026-27.webp");
+    assert.ok(fs.existsSync(posterPath) && fs.statSync(posterPath).size > 10000);
+
+    assert.match(html, /#prsseAnnouncementDialog[\s\S]*?transition-property:\s*opacity,\s*transform,\s*display,\s*overlay;\s*[\s\S]*?transition-behavior:\s*allow-discrete;/);
+    assert.match(html, /#prsseAnnouncementDialog::backdrop[\s\S]*?overflow:\s*hidden;[\s\S]*?overscroll-behavior:\s*contain;[\s\S]*?transition-property:\s*background-color,\s*backdrop-filter,\s*display,\s*overlay;[\s\S]*?transition-behavior:\s*allow-discrete;/);
+    assert.match(html, /#prsseAnnouncementDialog:modal\s*\{\s*overscroll-behavior:\s*contain;\s*\}/);
+    assert.match(html, /@starting-style\s*\{\s*#prsseAnnouncementDialog:where\(\[open\]\):not\(\[data-closing\]\)/);
+    assert.match(html, /@media \(prefers-reduced-motion:\s*no-preference\)[\s\S]*?transform:\s*scale\(0\.9\) translateY\(18px\)/);
+    assert.match(html, /@media \(prefers-reduced-motion:\s*reduce\)[\s\S]*?transition-duration:\s*0\.1s;/);
+    assert.match(html, /@media \(pointer:\s*coarse\)[\s\S]*?#prsseAnnouncementDialog \.prsse-announcement-close::after[\s\S]*?inset:\s*-8px;/);
+    assert.match(html, /@media \(max-width:\s*560px\)[\s\S]*?calc\(100dvw - 28px\)[\s\S]*?calc\(100dvh - 36px\)/);
+    assert.match(html, /role="tablist" aria-label="Announcement views"/);
+    assert.match(html, /id="prsseTabPoster" role="tab" data-tab="achievements" aria-selected="true"/);
+    assert.match(html, /id="prsseTabVideo" role="tab" data-tab="parents-feedback" aria-selected="false"/);
+    assert.match(html, /id="prssePanelVideo" role="tabpanel" aria-labelledby="prsseTabVideo" hidden>/);
+    assert.match(html, /\.prsse-announcement-tablist\s*\{[\s\S]*?display:\s*grid;[\s\S]*?grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
+    assert.match(html, /#prsseAnnouncementDialog \[role="tab"\]\[aria-selected="true"\]::after[\s\S]*?border-block-end:\s*3px solid/);
+    assert.match(html, /id="prsseTabVideo"[\s\S]*?<svg[^>]*aria-hidden="true"[\s\S]*?<span>Parents' Feedback<\/span>/);
+    assert.doesNotMatch(html, /prsse-announcement-badge/);
+    assert.match(html, /#prsseAnnouncementDialog\s*\{[\s\S]*?width:\s*min\(940px,\s*calc\(100dvw - 32px\)\);/);
+    assert.match(html, /\.prsse-announcement-video-frame\s*\{[\s\S]*?width:\s*min\(340px,\s*100%,\s*calc\(\(100dvh - 255px\) \* 9 \/ 16\)\);[\s\S]*?aspect-ratio:\s*9 \/ 16;/);
+    assert.match(html, /@media \(max-width:\s*560px\)[\s\S]*?\.prsse-announcement-video-frame\s*\{[\s\S]*?width:\s*min\(280px,\s*100%,\s*calc\(\(100dvh - 285px\) \* 9 \/ 16\)\);/);
+    assert.match(html, /id="prsseAnnouncementVideoFrame"[\s\S]*?data-src="https:\/\/www\.youtube-nocookie\.com\/embed\/LqNUf2FiTCE\?rel=0"/);
+    assert.equal(fs.existsSync(path.join(__dirname, "../test-modal.html")), false, "Temporary test-modal.html should be removed");
+
+    const styleMatch = html.match(/<style>([\s\S]*?)<\/style>/);
+    assert.ok(styleMatch, "Expected inline <style> block");
+    assert.doesNotMatch(styleMatch[1], /transition:[^;]*allow-discrete/);
+    assert.doesNotMatch(styleMatch[1], /(?:html|body)\s*\{[^}]*overflow:\s*hidden/);
+    assert.doesNotMatch(styleMatch[1], /\.prsse-announcement-title\s*\{[^}]*(?:white-space:\s*nowrap|text-overflow:\s*ellipsis)/);
+    assert.doesNotMatch(styleMatch[1], /\.prsse-announcement-tablist\s*\{[^}]*overflow-x:\s*auto/);
+});
+
+test("landing announcement modal opens on load, syncs tab URLs & deep links, and handles dismiss paths", async () => {
+    const vm = require("node:vm");
+    const indexHtml = fs.readFileSync(path.join(__dirname, "../index.html"), "utf8");
+    const scriptMatch = indexHtml.match(/<script>\s*\/\/ Scroll to top on page load[\s\S]*?<\/script>/);
+    assert.ok(scriptMatch, "Inline landing script not found");
+    const scriptBody = scriptMatch[0].replace(/^<script>|<\/script>$/g, "");
+
+    function createHarness({ initialHref = "https://www.prsscienceexploratory.in/index.html", supportsClosedBy = true, supportsOverlay = true, hasShowModal = true, throwOnShow = false, throwHistory = false } = {}) {
+        const docListeners = {};
+        const winListeners = {};
+        const historyOps = [];
+
+        const createStubElement = (id = "", initialAttrs = {}, initialHidden = false) => {
+            const attrs = { ...initialAttrs };
+            const listeners = {};
+            const classes = new Set();
+            return {
+                id,
+                open: false,
+                hidden: initialHidden,
+                tabIndex: 0,
+                focused: false,
+                style: { cssText: "", display: "block" },
+                classList: {
+                    add: (c) => classes.add(c),
+                    remove: (c) => classes.delete(c),
+                    contains: (c) => classes.has(c)
+                },
+                addEventListener: (evt, fn) => {
+                    listeners[evt] = listeners[evt] || [];
+                    listeners[evt].push(fn);
+                },
+                dispatchEvent: (evt) => {
+                    (listeners[evt.type] || []).forEach((fn) => fn(evt));
+                },
+                setAttribute: (k, v) => { attrs[k] = String(v); },
+                getAttribute: (k) => (k in attrs ? attrs[k] : null),
+                removeAttribute: (k) => { delete attrs[k]; },
+                hasAttribute: (k) => Object.prototype.hasOwnProperty.call(attrs, k),
+                getBoundingClientRect: () => ({ top: 100, left: 100, width: 400, height: 300 }),
+                getAnimations: () => [{ finished: Promise.resolve() }],
+                closest: () => null,
+                focus() { this.focused = true; },
+                remove: () => {},
+                attrs,
+                listeners
+            };
+        };
+
+        const dialog = createStubElement("prsseAnnouncementDialog");
+        if (hasShowModal) {
+            dialog.showModal = () => {
+                if (throwOnShow) throw new Error("top layer busy");
+                dialog.open = true;
+            };
+        }
+        dialog.close = () => {
+            dialog.open = false;
+            dialog.dispatchEvent({ type: "close" });
+        };
+        const closeBtn = createStubElement("prsseAnnouncementClose");
+        const tabPoster = createStubElement("prsseTabPoster", { "aria-selected": "true", "data-tab": "achievements" });
+        const tabVideo = createStubElement("prsseTabVideo", { "aria-selected": "false", "data-tab": "parents-feedback" });
+        const panelPoster = createStubElement("prssePanelPoster", {}, false);
+        const panelVideo = createStubElement("prssePanelVideo", {}, true);
+        const videoFrame = createStubElement("prsseAnnouncementVideoFrame", {
+            "data-src": "https://www.youtube-nocookie.com/embed/LqNUf2FiTCE?rel=0"
+        });
+        const jumpVideo = createStubElement("prsseJumpVideo");
+        const jumpPoster = createStubElement("prsseJumpPoster");
+
+        const byId = {
+            prsseAnnouncementDialog: dialog,
+            prsseAnnouncementClose: closeBtn,
+            prsseTabPoster: tabPoster,
+            prsseTabVideo: tabVideo,
+            prssePanelPoster: panelPoster,
+            prssePanelVideo: panelVideo,
+            prsseAnnouncementVideoFrame: videoFrame,
+            prsseJumpVideo: jumpVideo,
+            prsseJumpPoster: jumpPoster
+        };
+
+        let currentUrl = new URL(initialHref);
+        const locationObj = {
+            get href() { return currentUrl.href; },
+            set href(val) { currentUrl = new URL(val, currentUrl.href); },
+            get origin() { return currentUrl.origin; },
+            get pathname() { return currentUrl.pathname; },
+            get search() { return currentUrl.search; },
+            get hash() { return currentUrl.hash; },
+            set hash(val) { currentUrl.hash = val ? (String(val).startsWith("#") ? val : "#" + val) : ""; }
+        };
+
+        const historyObj = {
+            pushState: (_state, _title, nextUrl) => {
+                if (throwHistory) throw new Error("SecurityError");
+                currentUrl = new URL(nextUrl, currentUrl.href);
+                historyOps.push({ mode: "push", url: currentUrl.pathname + currentUrl.search + currentUrl.hash });
+            },
+            replaceState: (_state, _title, nextUrl) => {
+                if (throwHistory) throw new Error("SecurityError");
+                currentUrl = new URL(nextUrl, currentUrl.href);
+                historyOps.push({ mode: "replace", url: currentUrl.pathname + currentUrl.search + currentUrl.hash });
+            }
+        };
+
+        const win = {
+            location: locationObj,
+            history: historyObj,
+            scrollTo: () => {},
+            requestAnimationFrame: (cb) => cb(),
+            CSS: { supports: () => supportsOverlay },
+            getComputedStyle: () => ({ display: supportsOverlay ? "block" : "none" }),
+            HTMLDialogElement: { prototype: supportsClosedBy ? { closedBy: "any" } : {} },
+            matchMedia: () => ({ matches: false }),
+            addEventListener: (evt, fn) => { winListeners[evt] = winListeners[evt] || []; winListeners[evt].push(fn); }
+        };
+        const doc = {
+            readyState: "loading",
+            body: { appendChild: () => {} },
+            getElementById: (id) => byId[id] || null,
+            querySelectorAll: () => [],
+            createElement: () => createStubElement(),
+            addEventListener: (evt, fn) => { docListeners[evt] = docListeners[evt] || []; docListeners[evt].push(fn); }
+        };
+        win.window = win;
+        win.document = doc;
+
+        vm.runInNewContext(scriptBody, { window: win, document: doc, URL, decodeURIComponent, Promise, setTimeout: (fn) => { fn(); return 1; }, clearTimeout: () => {}, Error, Boolean, Object, String });
+        return { dialog, closeBtn, tabPoster, tabVideo, panelPoster, panelVideo, videoFrame, jumpVideo, jumpPoster, docListeners, winListeners, locationObj, historyOps };
+    }
+
+    // 1. Opens cleanly on Achievements tab, sets ?tab=achievements via replaceState; switching tabs generates ?tab=parents-feedback & ?tab=achievements via pushState
+    const h1 = createHarness({ initialHref: "https://www.prsscienceexploratory.in/index.html?utm_source=ig", supportsClosedBy: true, supportsOverlay: true });
+    assert.equal(h1.dialog.open, false);
+    h1.docListeners.DOMContentLoaded.forEach((fn) => fn());
+    assert.equal(h1.dialog.open, true);
+    assert.equal(h1.panelPoster.hidden, false);
+    assert.equal(h1.panelVideo.hidden, true);
+    assert.equal(h1.videoFrame.getAttribute("src"), null);
+    assert.equal(h1.locationObj.href, "https://www.prsscienceexploratory.in/index.html?utm_source=ig&tab=achievements");
+
+    // Arrow key moves roving tabindex without auto-loading video media or mutating URL
+    h1.tabPoster.dispatchEvent({ type: "keydown", key: "ArrowRight", preventDefault: () => {} });
+    assert.equal(h1.tabVideo.focused, true);
+    assert.equal(h1.tabVideo.tabIndex, 0);
+    assert.equal(h1.videoFrame.getAttribute("src"), null);
+
+    // Clicking "Watch Parents' Feedback" generates ?tab=parents-feedback while keeping unrelated UTM query params
+    h1.jumpVideo.dispatchEvent({ type: "click" });
+    assert.equal(h1.panelPoster.hidden, true);
+    assert.equal(h1.panelVideo.hidden, false);
+    assert.equal(h1.tabVideo.getAttribute("aria-selected"), "true");
+    assert.equal(h1.videoFrame.getAttribute("src"), "https://www.youtube-nocookie.com/embed/LqNUf2FiTCE?rel=0");
+    assert.equal(h1.locationObj.href, "https://www.prsscienceexploratory.in/index.html?utm_source=ig&tab=parents-feedback");
+    assert.equal(h1.historyOps[h1.historyOps.length - 1].mode, "push");
+
+    // Switching back to achievements tab generates ?tab=achievements cleanly and unloads video
+    h1.jumpPoster.dispatchEvent({ type: "click" });
+    assert.equal(h1.panelPoster.hidden, false);
+    assert.equal(h1.panelVideo.hidden, true);
+    assert.equal(h1.videoFrame.getAttribute("src"), null);
+    assert.equal(h1.locationObj.href, "https://www.prsscienceexploratory.in/index.html?utm_source=ig&tab=achievements");
+
+    // Browser Back/Forward (popstate) switches straight to URL's tab
+    h1.locationObj.href = "https://www.prsscienceexploratory.in/index.html?utm_source=ig&tab=parents-feedback";
+    h1.winListeners.popstate.forEach((fn) => fn());
+    assert.equal(h1.panelVideo.hidden, false);
+    assert.equal(h1.videoFrame.getAttribute("src"), "https://www.youtube-nocookie.com/embed/LqNUf2FiTCE?rel=0");
+
+    // Closing dialog unloads video and clears tab param cleanly without touching unrelated query params
+    h1.closeBtn.dispatchEvent({ type: "click" });
+    assert.equal(h1.dialog.open, false);
+    assert.equal(h1.videoFrame.getAttribute("src"), null);
+    assert.equal(h1.locationObj.href, "https://www.prsscienceexploratory.in/index.html?utm_source=ig");
+
+    // Clicking an in-page direct link re-opens modal directly on Parents' Feedback tab; unrelated FAQ/page links are ignored
+    let preventedDirect = false;
+    const directLink = {
+        target: "",
+        getAttribute: (k) => (k === "href" ? "?tab=parents-feedback" : null),
+        hasAttribute: () => false
+    };
+    h1.docListeners.click.forEach((fn) => fn({
+        defaultPrevented: false,
+        button: 0,
+        preventDefault: () => { preventedDirect = true; },
+        target: { closest: () => directLink }
+    }));
+    assert.equal(preventedDirect, true);
+    assert.equal(h1.dialog.open, true);
+    assert.equal(h1.panelVideo.hidden, false);
+
+    let preventedFaq = false;
+    const faqLink = {
+        target: "",
+        getAttribute: (k) => (k === "href" ? "#collapseTwo" : null),
+        hasAttribute: () => false
+    };
+    h1.docListeners.click.forEach((fn) => fn({
+        defaultPrevented: false,
+        button: 0,
+        preventDefault: () => { preventedFaq = true; },
+        target: { closest: () => faqLink }
+    }));
+    assert.equal(preventedFaq, false);
+
+    // 2. Direct URL entry opens matching tab immediately on load (query param OR hash)
+    const directQueryHarness = createHarness({ initialHref: "https://www.prsscienceexploratory.in/?tab=parents-feedback" });
+    directQueryHarness.docListeners.DOMContentLoaded.forEach((fn) => fn());
+    assert.equal(directQueryHarness.dialog.open, true);
+    assert.equal(directQueryHarness.tabVideo.getAttribute("aria-selected"), "true");
+    assert.equal(directQueryHarness.panelVideo.hidden, false);
+    assert.equal(directQueryHarness.videoFrame.getAttribute("src"), "https://www.youtube-nocookie.com/embed/LqNUf2FiTCE?rel=0");
+
+    const directHashHarness = createHarness({ initialHref: "https://www.prsscienceexploratory.in/index.html#parents-feedback" });
+    directHashHarness.docListeners.DOMContentLoaded.forEach((fn) => fn());
+    assert.equal(directHashHarness.dialog.open, true);
+    assert.equal(directHashHarness.panelVideo.hidden, false);
+    assert.equal(directHashHarness.locationObj.href, "https://www.prsscienceexploratory.in/index.html?tab=parents-feedback");
+
+    const directAchievementsHarness = createHarness({ initialHref: "https://www.prsscienceexploratory.in/?tab=achievements" });
+    directAchievementsHarness.docListeners.DOMContentLoaded.forEach((fn) => fn());
+    assert.equal(directAchievementsHarness.dialog.open, true);
+    assert.equal(directAchievementsHarness.panelPoster.hidden, false);
+    assert.equal(directAchievementsHarness.locationObj.href, "https://www.prsscienceexploratory.in/?tab=achievements");
+
+    // Unknown tab query safely falls back to Achievements tab
+    const unknownTabHarness = createHarness({ initialHref: "https://www.prsscienceexploratory.in/?tab=invalid" });
+    unknownTabHarness.docListeners.DOMContentLoaded.forEach((fn) => fn());
+    assert.equal(unknownTabHarness.dialog.open, true);
+    assert.equal(unknownTabHarness.panelPoster.hidden, false);
+    assert.equal(unknownTabHarness.locationObj.href, "https://www.prsscienceexploratory.in/?tab=achievements");
+
+    // 3. Fallback light-dismiss (Safari / no closedBy) + hash fallback when History API throws SecurityError (file://)
+    const h2 = createHarness({ supportsClosedBy: false, supportsOverlay: false, throwHistory: true });
+    h2.docListeners.DOMContentLoaded.forEach((fn) => fn());
+    assert.equal(h2.dialog.open, true);
+    assert.equal(h2.locationObj.hash, "#achievements");
+
+    h2.tabVideo.dispatchEvent({ type: "click" });
+    assert.equal(h2.locationObj.hash, "#parents-feedback");
+
+    h2.dialog.dispatchEvent({ type: "click", target: h2.closeBtn, clientX: 50, clientY: 50 });
+    assert.equal(h2.dialog.open, true, "Click on child node should not light-dismiss");
+
+    h2.dialog.dispatchEvent({ type: "click", target: h2.dialog, clientX: 250, clientY: 200 });
+    assert.equal(h2.dialog.open, true, "Click inside dialog rect should not light-dismiss");
+
+    h2.dialog.dispatchEvent({ type: "click", target: h2.dialog, clientX: 20, clientY: 20 });
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(h2.dialog.open, false, "Backdrop click outside rect should close via top-layer exit fallback");
+    assert.equal(h2.locationObj.hash, "");
+
+    // 4. Cancel event prevents abrupt snap when exit transitions need data-closing await, and closes once settled
+    const h3 = createHarness({ supportsClosedBy: false, supportsOverlay: false });
+    h3.docListeners.DOMContentLoaded.forEach((fn) => fn());
+    let prevented = false;
+    h3.dialog.dispatchEvent({ type: "cancel", preventDefault: () => { prevented = true; } });
+    assert.equal(prevented, true);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(h3.dialog.open, false);
+
+    // 5. Negative paths: missing showModal or throwing showModal never throws uncaught errors
+    const h4 = createHarness({ hasShowModal: false });
+    assert.equal(h4.dialog.open, false);
+    const h5 = createHarness({ throwOnShow: true });
+    assert.doesNotThrow(() => h5.docListeners.DOMContentLoaded.forEach((fn) => fn()));
+    assert.equal(h5.dialog.open, false);
+});

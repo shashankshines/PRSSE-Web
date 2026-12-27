@@ -14,6 +14,7 @@
    <script src="assets/js/bootstrap.bundle.min.js"></script>
    <style>
       @media screen and (min-width: 992px) {
+
          .sidebarmobile,
          .mobilemenu-btn {
             display: none;
@@ -39,6 +40,416 @@
          position: absolute;
          top: 18px;
          right: -24px;
+      }
+
+      /* Landing Announcement Modal */
+      #prsseAnnouncementDialog {
+         --prsse-teal-deep: #05332f;
+         --prsse-teal: #063d39;
+         --prsse-teal-mid: #094a44;
+         --prsse-gold: #f4c44e;
+         --prsse-gold-soft: #fde68a;
+         box-sizing: border-box;
+         margin: auto;
+         padding: 0;
+         border: 1.5px solid rgba(244, 196, 78, 0.55);
+         border-radius: 16px;
+         background: var(--prsse-teal);
+         color: #ffffff;
+         width: min(940px, calc(100dvw - 32px));
+         max-width: min(940px, calc(100dvw - 32px));
+         max-height: calc(100dvh - 32px);
+         box-shadow: 0 24px 64px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.1);
+         overflow-x: hidden;
+         overflow-y: auto;
+         opacity: 0;
+         transition-property: opacity, transform, display, overlay;
+         transition-duration: 0.42s;
+         transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+         transition-behavior: allow-discrete;
+      }
+
+      #prsseAnnouncementDialog:modal {
+         overscroll-behavior: contain;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+         #prsseAnnouncementDialog {
+            transform: scale(0.9) translateY(18px);
+         }
+      }
+
+      #prsseAnnouncementDialog:where([open]):not([data-closing]) {
+         opacity: 1;
+      }
+
+      @starting-style {
+         #prsseAnnouncementDialog:where([open]):not([data-closing]) {
+            opacity: 0;
+         }
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+         #prsseAnnouncementDialog:where([open]):not([data-closing]) {
+            transform: scale(1) translateY(0);
+         }
+
+         @starting-style {
+            #prsseAnnouncementDialog:where([open]):not([data-closing]) {
+               transform: scale(0.9) translateY(18px);
+            }
+         }
+      }
+
+      #prsseAnnouncementDialog::backdrop {
+         overflow: hidden;
+         overscroll-behavior: contain;
+         background-color: rgba(4, 18, 20, 0);
+         backdrop-filter: blur(0px);
+         transition-property: background-color, backdrop-filter, display, overlay;
+         transition-duration: 0.42s;
+         transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+         transition-behavior: allow-discrete;
+      }
+
+      #prsseAnnouncementDialog:where([open]):not([data-closing])::backdrop {
+         background-color: rgba(4, 18, 20, 0.72);
+         backdrop-filter: blur(4px);
+      }
+
+      @starting-style {
+         #prsseAnnouncementDialog:where([open]):not([data-closing])::backdrop {
+            background-color: rgba(4, 18, 20, 0);
+            backdrop-filter: blur(0px);
+         }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+
+         #prsseAnnouncementDialog,
+         #prsseAnnouncementDialog::backdrop {
+            transition-duration: 0.1s;
+         }
+      }
+
+      .prsse-announcement-card {
+         display: flex;
+         flex-direction: column;
+         background: var(--prsse-teal);
+      }
+
+      .prsse-announcement-bar {
+         display: flex;
+         align-items: center;
+         justify-content: space-between;
+         gap: 12px;
+         padding: 10px 12px 10px 16px;
+         background: linear-gradient(90deg, var(--prsse-teal-deep) 0%, var(--prsse-teal-mid) 100%);
+         border-bottom: 1px solid rgba(244, 196, 78, 0.25);
+      }
+
+      .prsse-announcement-title {
+         flex: 1 1 auto;
+         margin: 0;
+         font-family: inherit;
+         font-size: clamp(0.84rem, 2.2vw, 1.08rem);
+         font-weight: 800;
+         line-height: 1.4;
+         letter-spacing: 0.01em;
+         color: var(--prsse-gold-soft);
+         min-width: 0;
+         white-space: normal;
+         overflow-wrap: break-word;
+      }
+
+      #prsseAnnouncementDialog .prsse-announcement-close {
+         position: relative;
+         box-sizing: border-box;
+         flex: 0 0 auto;
+         display: inline-flex;
+         align-items: center;
+         justify-content: center;
+         margin: 0;
+         width: 28px;
+         height: 28px;
+         padding: 0;
+         line-height: 1;
+         appearance: none;
+         -webkit-appearance: none;
+         border: 1.5px solid rgba(253, 230, 138, 0.5);
+         border-radius: 999px;
+         background: rgba(255, 255, 255, 0.14);
+         color: #ffffff;
+         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+         cursor: pointer;
+         transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+      }
+
+      #prsseAnnouncementDialog .prsse-announcement-close svg {
+         display: block;
+         width: 15px;
+         height: 15px;
+         flex-shrink: 0;
+      }
+
+      #prsseAnnouncementDialog .prsse-announcement-close:hover {
+         background: var(--prsse-gold);
+         border-color: var(--prsse-gold);
+         color: #052e2a;
+         transform: scale(1.05);
+      }
+
+      #prsseAnnouncementDialog .prsse-announcement-close:active {
+         transform: scale(0.95);
+      }
+
+      /* #prsseAnnouncementDialog .prsse-announcement-close:focus-visible {
+         outline: 2px solid var(--prsse-gold);
+         outline-offset: 2px;
+      } */
+
+      .prsse-announcement-tablist {
+         display: grid;
+         grid-template-columns: repeat(2, minmax(0, 1fr));
+         gap: 0;
+         padding: 0;
+         background: #042926;
+         border-bottom: 1px solid rgba(244, 196, 78, 0.24);
+      }
+
+      #prsseAnnouncementDialog [role="tab"] {
+         position: relative;
+         display: inline-flex;
+         align-items: center;
+         justify-content: center;
+         gap: 7px;
+         min-width: 0;
+         margin: 0;
+         padding: 15px 14px;
+         border: none;
+         border-radius: 0;
+         background: transparent;
+         color: rgba(255, 255, 255, 0.8);
+         font-family: inherit;
+         font-size: clamp(0.71rem, 3.05vw, 0.9rem);
+         font-weight: 600;
+         line-height: 1.3;
+         cursor: pointer;
+         white-space: nowrap;
+         text-align: center;
+         transition: color 0.2s ease, background-color 0.2s ease;
+      }
+
+      #prsseAnnouncementDialog [role="tab"]+[role="tab"] {
+         border-inline-start: 1px solid rgba(244, 196, 78, 0.16);
+      }
+
+      #prsseAnnouncementDialog [role="tab"] svg {
+         display: block;
+         width: 15px;
+         height: 15px;
+         flex: 0 0 auto;
+         opacity: 0.92;
+      }
+
+      #prsseAnnouncementDialog [role="tab"]:hover {
+         color: #ffffff;
+         background: rgba(255, 255, 255, 0.06);
+      }
+
+      #prsseAnnouncementDialog [role="tab"][aria-selected="true"] {
+         background: rgba(244, 196, 78, 0.11);
+         color: var(--prsse-gold-soft);
+      }
+
+      #prsseAnnouncementDialog [role="tab"][aria-selected="true"]::after {
+         content: "";
+         position: absolute;
+         inset: auto 0 0;
+         border-block-end: 3px solid var(--prsse-gold);
+      }
+
+      #prsseAnnouncementDialog [role="tab"]:focus-visible {
+         outline: 2px solid var(--prsse-gold);
+         outline-offset: -2px;
+      }
+
+      .prsse-announcement-panel-inner {
+         display: flex;
+         flex-direction: column;
+         background: var(--prsse-teal);
+      }
+
+      .prsse-announcement-poster-stage {
+         display: flex;
+         align-items: center;
+         justify-content: center;
+         background: var(--prsse-teal);
+      }
+
+      .prsse-announcement-img {
+         display: block;
+         width: auto;
+         height: auto;
+         max-width: 100%;
+         max-height: calc(100dvh - 220px);
+         object-fit: contain;
+      }
+
+      .prsse-announcement-video-stage {
+         display: flex;
+         align-items: center;
+         justify-content: center;
+         padding: 12px 16px;
+         background: radial-gradient(circle at center, #08443f 0%, #031d1a 100%);
+      }
+
+      .prsse-announcement-video-frame {
+         width: min(340px, 100%, calc((100dvh - 255px) * 9 / 16));
+         aspect-ratio: 9 / 16;
+         border-radius: 12px;
+         overflow: hidden;
+         background: #000000;
+         border: 1.5px solid rgba(244, 196, 78, 0.4);
+         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      }
+
+      .prsse-announcement-video-frame iframe {
+         display: block;
+         width: 100%;
+         height: 100%;
+         border: 0;
+      }
+
+      .prsse-announcement-footer {
+         display: flex;
+         flex-wrap: wrap;
+         align-items: center;
+         justify-content: space-between;
+         gap: 10px;
+         padding: 10px 16px;
+         background: var(--prsse-teal-deep);
+         border-top: 1px solid rgba(244, 196, 78, 0.24);
+      }
+
+      .prsse-announcement-caption {
+         margin: 0;
+         font-size: 0.85rem;
+         line-height: 1.4;
+         color: #e6f4f1;
+      }
+
+      #prsseAnnouncementDialog .prsse-announcement-action {
+         box-sizing: border-box;
+         display: inline-flex;
+         align-items: center;
+         justify-content: center;
+         gap: 6px;
+         margin: 0;
+         padding: 7px 14px;
+         border: 1px solid rgba(244, 196, 78, 0.75);
+         border-radius: 999px;
+         background: var(--prsse-gold);
+         color: #052e2a;
+         font-family: inherit;
+         font-size: 0.82rem;
+         font-weight: 700;
+         line-height: 1.2;
+         cursor: pointer;
+         white-space: nowrap;
+         transition: filter 0.2s ease, transform 0.2s ease;
+      }
+
+      #prsseAnnouncementDialog .prsse-announcement-action:hover {
+         filter: brightness(1.06);
+         transform: translateY(-1px);
+      }
+
+      #prsseAnnouncementDialog .prsse-announcement-action:focus-visible {
+         outline: 2px solid #ffffff;
+         outline-offset: 2px;
+      }
+
+      @media (pointer: coarse) {
+         #prsseAnnouncementDialog .prsse-announcement-close::after {
+            content: '';
+            position: absolute;
+            inset: -8px;
+         }
+      }
+
+      @media (max-width: 560px) {
+         #prsseAnnouncementDialog {
+            width: calc(100dvw - 28px);
+            max-width: calc(100dvw - 28px);
+            max-height: calc(100dvh - 36px);
+            border-radius: 14px;
+         }
+
+         .prsse-announcement-bar {
+            padding: 8px 10px 8px 12px;
+            gap: 10px;
+         }
+
+         #prsseAnnouncementDialog [role="tab"] {
+            padding: 14px 8px;
+            gap: 5px;
+         }
+
+         #prsseAnnouncementDialog [role="tab"] svg {
+            width: 13px;
+            height: 13px;
+         }
+
+         .prsse-announcement-img {
+            max-height: calc(100dvh - 210px);
+         }
+
+         .prsse-announcement-video-stage {
+            padding: 10px 12px;
+         }
+
+         .prsse-announcement-video-frame {
+            width: min(280px, 100%, calc((100dvh - 285px) * 9 / 16));
+            border-radius: 10px;
+         }
+
+         .prsse-announcement-footer {
+            padding: 9px 12px;
+            gap: 8px;
+         }
+
+         .prsse-announcement-caption {
+            font-size: 0.78rem;
+            line-height: 1.35;
+         }
+
+         #prsseAnnouncementDialog .prsse-announcement-action {
+            padding: 6px 12px;
+            font-size: 0.78rem;
+         }
+      }
+
+      @media (max-height: 500px) {
+         #prsseAnnouncementDialog {
+            max-height: calc(100dvh - 16px);
+         }
+
+         .prsse-announcement-bar {
+            padding: 6px 10px 6px 12px;
+         }
+
+         .prsse-announcement-img {
+            max-height: calc(100dvh - 150px);
+         }
+
+         .prsse-announcement-video-stage {
+            padding: 8px 12px;
+         }
+
+         .prsse-announcement-video-frame {
+            width: min(320px, 100%, calc((100dvh - 155px) * 9 / 16));
+         }
       }
    </style>
 </head>
@@ -623,6 +1034,80 @@
          </div>
       </footer>
    </div>
+   <dialog id="prsseAnnouncementDialog" class="prsse-announcement-dialog" closedby="any"
+      aria-labelledby="prsseAnnouncementTitle">
+      <div class="prsse-announcement-card">
+         <div class="prsse-announcement-bar">
+            <h2 id="prsseAnnouncementTitle" class="prsse-announcement-title">
+               Dr. Homi Bhabha 2026–27 · Phase 2 Selections
+            </h2>
+            <button type="button" id="prsseAnnouncementClose" class="prsse-announcement-close"
+               aria-label="Close announcement">
+               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+               </svg>
+            </button>
+         </div>
+
+         <div class="prsse-announcement-tablist" role="tablist" aria-label="Announcement views">
+            <button type="button" id="prsseTabPoster" role="tab" data-tab="achievements" aria-selected="true"
+               tabindex="0">
+               Students' Achievements
+            </button>
+            <button type="button" id="prsseTabVideo" role="tab" data-tab="parents-feedback" aria-selected="false"
+               tabindex="-1">
+               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"></polygon>
+               </svg>
+               <span>Parents' Feedback</span>
+            </button>
+         </div>
+
+         <div id="prssePanelPoster" role="tabpanel" aria-labelledby="prsseTabPoster">
+            <div class="prsse-announcement-panel-inner">
+               <div class="prsse-announcement-poster-stage">
+                  <img src="assets/images/homi-bhabha-phase2-2026-27.webp"
+                     alt="Heartiest Congratulations from Prof. Rajendra Singh Science Exploratory: 28 Annual Program students from Class 6 and Class 9 selected for the Second Phase (Practical Examination Round) of the Dr. Homi Bhabha Balvaidnyanik Competition 2026-27."
+                     width="2000" height="1325" class="prsse-announcement-img" decoding="async" fetchpriority="high" />
+               </div>
+               <div class="prsse-announcement-footer">
+                  <p class="prsse-announcement-caption">
+                     28 Annual Program students selected for the Practical Examination Round.
+                  </p>
+                  <button type="button" id="prsseJumpVideo" class="prsse-announcement-action">
+                     &#9654; Watch Parents' Feedback
+                  </button>
+               </div>
+            </div>
+         </div>
+
+         <div id="prssePanelVideo" role="tabpanel" aria-labelledby="prsseTabVideo" hidden>
+            <div class="prsse-announcement-panel-inner">
+               <div class="prsse-announcement-video-stage">
+                  <div class="prsse-announcement-video-frame">
+                     <iframe id="prsseAnnouncementVideoFrame"
+                        data-src="https://www.youtube-nocookie.com/embed/LqNUf2FiTCE?rel=0"
+                        title="Parents' Feedback on PRSSE Homi Bhabha Preparation"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+                  </div>
+               </div>
+               <div class="prsse-announcement-footer">
+                  <p class="prsse-announcement-caption">
+                     Parents' Feedback · Shared in alignment with Dr. Homi Bhabha 2026-27 Phase 2 selections.
+                  </p>
+                  <button type="button" id="prsseJumpPoster" class="prsse-announcement-action">
+                     &larr; Students' Poster
+                  </button>
+               </div>
+            </div>
+         </div>
+      </div>
+   </dialog>
    <script>
       // Scroll to top on page load
       window.scrollTo(0, 0);
@@ -642,6 +1127,332 @@
                }
             }
          });
+      })();
+
+      // Open landing announcement modal smoothly on arrival
+      (function initAnnouncementModal() {
+         var dialog = document.getElementById('prsseAnnouncementDialog');
+         var closeBtn = document.getElementById('prsseAnnouncementClose');
+         var tabPoster = document.getElementById('prsseTabPoster');
+         var tabVideo = document.getElementById('prsseTabVideo');
+         var panelPoster = document.getElementById('prssePanelPoster');
+         var panelVideo = document.getElementById('prssePanelVideo');
+         var videoFrame = document.getElementById('prsseAnnouncementVideoFrame');
+         var jumpVideoBtn = document.getElementById('prsseJumpVideo');
+         var jumpPosterBtn = document.getElementById('prsseJumpPoster');
+         if (!dialog || typeof dialog.showModal !== 'function') return;
+
+         var TAB_KEYS = {
+            poster: 'achievements',
+            video: 'parents-feedback'
+         };
+         var supportsDisplayTransition;
+
+         function normalizeTabToken(raw) {
+            if (!raw) return null;
+            var token = String(raw).replace(/^#/, '').trim().toLowerCase();
+            if (token === 'parents-feedback' || token === 'feedback' || token === 'video' || token === 'prssetabvideo') {
+               return TAB_KEYS.video;
+            }
+            if (token === 'achievements' || token === 'students-achievements' ||
+               token === 'student-achievements' || token === 'poster' ||
+               token === 'celebration-poster' || token === 'prssetabposter') {
+               return TAB_KEYS.poster;
+            }
+            return null;
+         }
+
+         function parseTabFromUrl(urlObj) {
+            if (!urlObj) return null;
+            var queryTab = urlObj.searchParams ? urlObj.searchParams.get('tab') : null;
+            return normalizeTabToken(queryTab) || normalizeTabToken(urlObj.hash);
+         }
+
+         function readRequestedTab() {
+            try {
+               return parseTabFromUrl(new URL(window.location.href));
+            } catch (e) {
+               if (window.location && window.location.search) {
+                  var match = /[?&]tab=([^&#]+)/i.exec(window.location.search);
+                  if (match) {
+                     var fromSearch = normalizeTabToken(decodeURIComponent(match[1]));
+                     if (fromSearch) return fromSearch;
+                  }
+               }
+               return normalizeTabToken(window.location && window.location.hash);
+            }
+         }
+
+         function getTabElement(tabKey) {
+            return tabKey === TAB_KEYS.video ? tabVideo : tabPoster;
+         }
+
+         function syncTabUrl(tabKey, historyMode) {
+            if (!historyMode || historyMode === 'none' || !window.location || !window.location.href) return;
+            try {
+               var nextUrl = new URL(window.location.href);
+               if (tabKey) {
+                  nextUrl.searchParams.set('tab', tabKey);
+                  if (normalizeTabToken(nextUrl.hash)) {
+                     nextUrl.hash = '';
+                  }
+               } else {
+                  nextUrl.searchParams.delete('tab');
+                  if (normalizeTabToken(nextUrl.hash)) {
+                     nextUrl.hash = '';
+                  }
+               }
+               var currentUrl = new URL(window.location.href);
+               var currentRelative = currentUrl.pathname + currentUrl.search + currentUrl.hash;
+               var targetRelative = nextUrl.pathname + nextUrl.search + nextUrl.hash;
+               if (currentRelative === targetRelative) return;
+
+               if (window.history) {
+                  if (historyMode === 'push' && typeof window.history.pushState === 'function') {
+                     window.history.pushState({ prsseAnnouncementTab: tabKey }, '', targetRelative);
+                     return;
+                  }
+                  if (typeof window.history.replaceState === 'function') {
+                     window.history.replaceState({ prsseAnnouncementTab: tabKey }, '', targetRelative);
+                     return;
+                  }
+               }
+               window.location.hash = tabKey ? '#' + tabKey : '';
+            } catch (e) {
+               try {
+                  if (tabKey) {
+                     window.location.hash = '#' + tabKey;
+                  } else if (normalizeTabToken(window.location && window.location.hash)) {
+                     window.location.hash = '';
+                  }
+               } catch (ignored) {
+                  // Ignore in restricted environments
+               }
+            }
+         }
+
+         function canTransitionDisplay() {
+            if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+            if (!window.CSS || typeof window.CSS.supports !== 'function' ||
+               !window.CSS.supports('transition-behavior', 'allow-discrete') || !document.body) {
+               supportsDisplayTransition = false;
+               return false;
+            }
+            var probe = document.createElement('div');
+            probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+            document.body.appendChild(probe);
+            window.getComputedStyle(probe).display;
+            probe.style.display = 'none';
+            supportsDisplayTransition = window.getComputedStyle(probe).display === 'block';
+            probe.remove();
+            return supportsDisplayTransition;
+         }
+
+         function supportsTopLayerExit() {
+            return Boolean(window.CSS && typeof window.CSS.supports === 'function' &&
+               window.CSS.supports('overlay', 'auto') && canTransitionDisplay());
+         }
+
+         function unloadVideo() {
+            if (videoFrame && videoFrame.getAttribute('src')) {
+               videoFrame.removeAttribute('src');
+            }
+         }
+
+         function selectTab(targetTab, moveFocus, historyMode) {
+            if (!tabPoster || !tabVideo || !panelPoster || !panelVideo) return;
+            var isVideo = targetTab === tabVideo;
+            var activeKey = isVideo ? TAB_KEYS.video : TAB_KEYS.poster;
+            tabPoster.setAttribute('aria-selected', String(!isVideo));
+            tabPoster.tabIndex = isVideo ? -1 : 0;
+            tabVideo.setAttribute('aria-selected', String(isVideo));
+            tabVideo.tabIndex = isVideo ? 0 : -1;
+
+            panelPoster.hidden = isVideo;
+            panelVideo.hidden = !isVideo;
+
+            if (isVideo && videoFrame) {
+               var embedUrl = videoFrame.getAttribute('data-src');
+               if (embedUrl && videoFrame.getAttribute('src') !== embedUrl) {
+                  videoFrame.setAttribute('src', embedUrl);
+               }
+            } else {
+               unloadVideo();
+            }
+
+            syncTabUrl(activeKey, historyMode);
+
+            if (moveFocus && targetTab) {
+               targetTab.focus();
+            }
+         }
+
+         function closeAnnouncementModal() {
+            if (!dialog.open) return;
+            if (!supportsTopLayerExit() && typeof dialog.getAnimations === 'function') {
+               if (dialog.hasAttribute('data-closing')) return;
+               dialog.setAttribute('data-closing', '');
+               var animations = dialog.getAnimations({ subtree: true });
+               if (animations.length > 0 && typeof Promise !== 'undefined') {
+                  Promise.race([
+                     Promise.all(animations.map(function (anim) {
+                        return anim.finished && typeof anim.finished.catch === 'function'
+                           ? anim.finished.catch(function () { })
+                           : Promise.resolve();
+                     })),
+                     new Promise(function (resolve) { setTimeout(resolve, 600); })
+                  ]).then(function () {
+                     if (!dialog.hasAttribute('data-closing')) return;
+                     dialog.removeAttribute('data-closing');
+                     if (dialog.open) dialog.close();
+                  });
+                  return;
+               }
+               dialog.removeAttribute('data-closing');
+            }
+            dialog.close();
+         }
+
+         if (closeBtn) {
+            closeBtn.addEventListener('click', closeAnnouncementModal);
+         }
+
+         if (tabPoster && tabVideo) {
+            tabPoster.addEventListener('click', function () { selectTab(tabPoster, false, 'push'); });
+            tabVideo.addEventListener('click', function () { selectTab(tabVideo, false, 'push'); });
+
+            [tabPoster, tabVideo].forEach(function (tab, index, list) {
+               tab.addEventListener('keydown', function (event) {
+                  var next = null;
+                  if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+                     next = list[(index + 1) % list.length];
+                  } else if (event.key === 'Home') {
+                     next = list[0];
+                  } else if (event.key === 'End') {
+                     next = list[list.length - 1];
+                  }
+                  if (!next) return;
+                  event.preventDefault();
+                  tabPoster.tabIndex = next === tabPoster ? 0 : -1;
+                  tabVideo.tabIndex = next === tabVideo ? 0 : -1;
+                  next.focus();
+               });
+            });
+         }
+
+         if (jumpVideoBtn) {
+            jumpVideoBtn.addEventListener('click', function () { selectTab(tabVideo, true, 'push'); });
+         }
+
+         if (jumpPosterBtn) {
+            jumpPosterBtn.addEventListener('click', function () { selectTab(tabPoster, true, 'push'); });
+         }
+
+         dialog.addEventListener('close', function () {
+            unloadVideo();
+            syncTabUrl(null, 'replace');
+         });
+
+         dialog.addEventListener('cancel', function (event) {
+            event.preventDefault();
+            closeAnnouncementModal();
+         });
+
+         // Fallback light-dismiss for browsers without <dialog closedby="any">
+         var dialogProto = window.HTMLDialogElement && window.HTMLDialogElement.prototype;
+         if (!dialogProto || !('closedBy' in dialogProto)) {
+            dialog.addEventListener('click', function (event) {
+               if (event.target !== dialog) return;
+               var rect = dialog.getBoundingClientRect();
+               var isDialogContent = (
+                  rect.top <= event.clientY &&
+                  event.clientY <= rect.top + rect.height &&
+                  rect.left <= event.clientX &&
+                  event.clientX <= rect.left + rect.width
+               );
+               if (isDialogContent) return;
+               closeAnnouncementModal();
+            });
+         }
+
+         function openAnnouncementModal(requestedTabKey, historyMode) {
+            var resolvedKey = requestedTabKey || readRequestedTab() || TAB_KEYS.poster;
+            selectTab(getTabElement(resolvedKey), false, historyMode || 'replace');
+            if (dialog.open) return;
+            dialog.removeAttribute('data-closing');
+            try {
+               dialog.showModal();
+            } catch (e) {
+               // Ignore if modal state cannot be opened
+            }
+         }
+
+         function handleRouteSync() {
+            var requestedKey = readRequestedTab();
+            if (requestedKey) {
+               openAnnouncementModal(requestedKey, 'none');
+            }
+         }
+
+         if (typeof window.addEventListener === 'function') {
+            window.addEventListener('popstate', handleRouteSync);
+            window.addEventListener('hashchange', handleRouteSync);
+         }
+
+         if (typeof document.addEventListener === 'function') {
+            document.addEventListener('click', function (event) {
+               if (event.defaultPrevented || event.button !== 0 ||
+                  event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                  return;
+               }
+               var link = event.target && typeof event.target.closest === 'function'
+                  ? event.target.closest('a[href]')
+                  : null;
+               if (!link || (link.target && link.target !== '_self') ||
+                  (typeof link.hasAttribute === 'function' && link.hasAttribute('download'))) {
+                  return;
+               }
+               try {
+                  var href = (link.getAttribute('href') || '').trim();
+                  if (!href) return;
+                  if (href.charAt(0) === '#') {
+                     var hashTabKey = normalizeTabToken(href);
+                     if (!hashTabKey) return;
+                     event.preventDefault();
+                     openAnnouncementModal(hashTabKey, 'push');
+                     return;
+                  }
+                  var targetUrl = new URL(href, window.location.href);
+                  if (targetUrl.origin !== window.location.origin || targetUrl.pathname !== window.location.pathname) {
+                     return;
+                  }
+                  var targetTabKey = parseTabFromUrl(targetUrl);
+                  if (!targetTabKey) return;
+                  event.preventDefault();
+                  openAnnouncementModal(targetTabKey, 'push');
+               } catch (e) {
+                  // Ignore invalid href
+               }
+            });
+         }
+
+         function scheduleOpen() {
+            if (typeof window.requestAnimationFrame === 'function') {
+               window.requestAnimationFrame(function () {
+                  window.requestAnimationFrame(function () {
+                     openAnnouncementModal(readRequestedTab() || TAB_KEYS.poster, 'replace');
+                  });
+               });
+            } else {
+               openAnnouncementModal(readRequestedTab() || TAB_KEYS.poster, 'replace');
+            }
+         }
+
+         if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', scheduleOpen, { once: true });
+         } else {
+            scheduleOpen();
+         }
       })();
    </script>
    <script src="assets/js/script.js"></script>
